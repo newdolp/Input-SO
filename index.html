@@ -48,7 +48,7 @@
   .toast.new { background: var(--new-bg); }
   .toast.err { background: transparent; color: var(--warn); border: 1px solid var(--warn); }
   .toast.show { display: block; }
-  #readerBox { display: none; margin-top: 12px; }
+  #readerBox { display: none; margin-bottom: 14px; }
   #readerBox.show { display: block; }
   #reader { width: 100%; max-width: 420px; margin: 0 auto; }
   .stats { display: flex; gap: 18px; font-size: 13px; color: var(--muted); margin-bottom: 10px; flex-wrap: wrap; }
@@ -83,16 +83,25 @@
   <p class="sub">Scan atau ketik kode. Kode yang sama otomatis dijumlahkan.</p>
 
   <div class="card">
+    <div id="readerBox">
+      <div id="reader"></div>
+      <p class="hint" id="camMsg"></p>
+      <div class="actions"><button type="button" id="btnCamStop">Tutup kamera</button></div>
+    </div>
     <form id="form" autocomplete="off">
       <div class="mode" role="radiogroup" aria-label="Mode input">
         <label class="opt"><input type="radio" name="mode" value="direct" checked> Langsung simpan</label>
         <label class="opt"><input type="radio" name="mode" value="ask"> Input jumlah dulu</label>
       </div>
       <p class="hint" id="modeHint" style="margin:6px 0 12px"></p>
+      <div style="margin-bottom:10px">
+        <label for="rak">Nomor rak</label>
+        <input id="rak" type="text" autocapitalize="characters" autocomplete="off" placeholder="Isi nomor rak (tetap sampai Anda ganti)" autofocus>
+      </div>
       <div class="row">
         <div>
           <label for="code">Kode barang</label>
-          <input id="code" type="text" inputmode="text" autocapitalize="off" autocomplete="off" placeholder="Scan atau ketik lalu Enter" autofocus>
+          <input id="code" type="text" inputmode="text" autocapitalize="off" autocomplete="off" placeholder="Scan atau ketik lalu Enter">
         </div>
         <div class="small">
           <label for="qty">Jumlah</label>
@@ -109,11 +118,6 @@
       </div>
       <div id="toast" class="toast" role="status"></div>
     </form>
-    <div id="readerBox">
-      <div id="reader"></div>
-      <p class="hint" id="camMsg"></p>
-      <div class="actions"><button type="button" id="btnCamStop">Tutup kamera</button></div>
-    </div>
   </div>
 
   <div class="card">
@@ -126,7 +130,7 @@
     </div>
     <div class="tablewrap">
       <table>
-        <thead><tr><th>Kode</th><th>Nama</th><th>Jumlah</th><th class="time">Update</th><th></th></tr></thead>
+        <thead><tr><th>Rak</th><th>Kode</th><th>Nama</th><th>Jumlah</th><th class="time">Update</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -164,6 +168,8 @@
   }
 
   function key(c) { return String(c).trim().toUpperCase(); }
+  function dkey(code, rak) { return key(code) + '|' + key(rak || ''); }
+  function focusStart() { if (!$('rak').value.trim()) $('rak').focus(); else $('code').focus(); }
   function fmt(n) { return Number(n).toLocaleString('id-ID', { maximumFractionDigits: 3 }); }
 
   function toast(msg, cls) {
@@ -196,9 +202,12 @@
     $('statQty').textContent = fmt(total);
 
     list = list.filter(function (r) {
-      return !q || key(r.code).indexOf(q) > -1 || key(r.name).indexOf(q) > -1;
+      return !q || key(r.code).indexOf(q) > -1 || key(r.name).indexOf(q) > -1 || key(r.rak).indexOf(q) > -1;
     });
-    list.sort(function (a, b) { return a.code.localeCompare(b.code, undefined, { numeric: true }); });
+    list.sort(function (a, b) {
+      return (a.rak || '').localeCompare(b.rak || '', undefined, { numeric: true }) ||
+             a.code.localeCompare(b.code, undefined, { numeric: true });
+    });
 
     var tb = $('rows');
     tb.textContent = '';
@@ -206,8 +215,9 @@
 
     list.forEach(function (r) {
       var tr = document.createElement('tr');
-      if (flashKey && key(r.code) === flashKey) tr.className = 'flash';
+      if (flashKey && dkey(r.code, r.rak) === flashKey) tr.className = 'flash';
 
+      var c0 = document.createElement('td'); c0.className = 'code'; c0.textContent = r.rak || '';
       var c1 = document.createElement('td'); c1.className = 'code'; c1.textContent = r.code;
       var c2 = document.createElement('td'); c2.className = 'name'; c2.textContent = r.name;
 
@@ -218,8 +228,8 @@
       inp.addEventListener('change', function () {
         var v = Number(inp.value);
         if (!isFinite(v)) { inp.value = r.qty; return; }
-        call('setQty', { code: r.code, qty: v },
-          function (o) { data[key(o.code)] = o; render(); },
+        call('setQty', { code: r.code, qty: v, rak: r.rak },
+          function (o) { data[dkey(o.code, o.rak)] = o; render(); },
           function (e) { toast(e.message || 'Gagal menyimpan.', 'err'); inp.value = r.qty; });
       });
       c3.appendChild(inp);
@@ -237,13 +247,13 @@
           return;
         }
         del.disabled = true;
-        call('deleteCode', { code: r.code },
-          function () { delete data[key(r.code)]; render(); },
+        call('deleteCode', { code: r.code, rak: r.rak },
+          function () { delete data[dkey(r.code, r.rak)]; render(); },
           function (e) { del.disabled = false; toast(e.message || 'Gagal menghapus.', 'err'); });
       });
       c5.appendChild(del);
 
-      [c1, c2, c3, c4, c5].forEach(function (c) { tr.appendChild(c); });
+      [c0, c1, c2, c3, c4, c5].forEach(function (c) { tr.appendChild(c); });
       tb.appendChild(tr);
     });
   }
@@ -252,16 +262,18 @@
   function submitCode(code, qty, name, fromCamera) {
     code = String(code || '').trim();
     if (!code || busy) return;
+    var rak = $('rak').value.trim();
+    if (!rak) { toast('Isi nomor rak dulu.', 'err'); $('rak').focus(); return; }
     if (String(qty).trim() === '') { toast('Isi jumlah dulu.', 'err'); $('qty').focus(); return; }
     qty = Number(qty);
     if (!isFinite(qty) || qty === 0) { toast('Jumlah tidak valid.', 'err'); $('qty').focus(); return; }
     busy = true;
     $('btnAdd').disabled = true;
-    call('addScan', { code: code, qty: qty, name: name },
+    call('addScan', { code: code, qty: qty, name: name, rak: rak },
       function (o) {
         busy = false; $('btnAdd').disabled = false;
-        data[key(o.code)] = { code: o.code, name: o.name, qty: o.qty, time: o.time };
-        flashKey = key(o.code);
+        data[dkey(o.code, o.rak)] = { code: o.code, name: o.name, qty: o.qty, time: o.time, rak: o.rak };
+        flashKey = dkey(o.code, o.rak);
         render();
         beep(true);
         toast((o.isNew ? 'Baru: ' : 'Ditambah: ') + o.code + (o.name ? ' (' + o.name + ')' : '') +
@@ -293,20 +305,21 @@
       ? 'Scan kode (Enter), kursor pindah ke Jumlah, ketik angka lalu Enter untuk menyimpan.'
       : 'Scan kode (Enter) langsung tersimpan sebanyak isi kolom Jumlah (awal 1).';
     if (save) { try { localStorage.setItem('opnameMode', getMode()); } catch (e) {} }
-    $('code').focus();
+    focusStart();
   }
 
   // dipanggil setelah kode masuk (scanner, ketik, atau kamera)
   function codeEntered(c, fromCamera) {
     c = String(c || '').trim();
     if (!c) return;
+    if (!$('rak').value.trim()) { toast('Isi nomor rak dulu.', 'err'); $('rak').focus(); return; }
     if (getMode() === 'direct') {
       var q = $('qty').value;
       submitCode(c, String(q).trim() === '' ? '1' : q, $('name').value, fromCamera);
       return;
     }
     $('code').value = c;
-    var cur = data[key(c)];
+    var cur = data[dkey(c, $('rak').value)];
     toast(cur
       ? c + (cur.name ? ' (' + cur.name + ')' : '') + ' — tercatat ' + fmt(cur.qty) + '. Ketik jumlah lalu Enter.'
       : c + ' — kode baru. Ketik jumlah lalu Enter.', cur ? '' : 'new');
@@ -316,6 +329,12 @@
 
   Array.prototype.forEach.call(document.querySelectorAll('input[name=mode]'), function (r) {
     r.addEventListener('change', function () { applyMode(true); });
+  });
+
+  $('rak').addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter') return;
+    ev.preventDefault();
+    if ($('rak').value.trim()) $('code').focus();
   });
 
   $('code').addEventListener('keydown', function (ev) {
@@ -386,9 +405,9 @@
   /* ---------- muat awal ---------- */
   call('getAll', {},
     function (rows) {
-      rows.forEach(function (r) { data[key(r.code)] = r; });
+      rows.forEach(function (r) { data[dkey(r.code, r.rak)] = r; });
       render();
-      $('code').focus();
+      focusStart();
     },
     function (e) { toast(e.message || 'Gagal memuat data.', 'err'); });
 })();
