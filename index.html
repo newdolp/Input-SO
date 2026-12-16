@@ -144,22 +144,10 @@
 
   /* ---------- koneksi ke Google Apps Script ---------- */
   // GANTI dengan URL Web App hasil Deploy (berakhiran /exec)
-  var API_URL = 'https://script.google.com/macros/s/AKfycbzvj4YrxvR3KvPuZZiqx36l5WRcYCSt4OYB-kyu9g57IBByrjftHGNUJymueh6Dhm2J_A/exec';
-
-  function getPin() {
-    var p = '';
-    try { p = localStorage.getItem('opnamePin') || ''; } catch (e) {}
-    if (!p) {
-      p = (prompt('Masukkan PIN:') || '').trim();
-      if (p) { try { localStorage.setItem('opnamePin', p); } catch (e) {} }
-    }
-    return p;
-  }
+  var API_URL = 'GANTI_DENGAN_URL_WEB_APP';
 
   function call(action, params, ok, fail) {
-    var pin = getPin();
-    if (!pin) { fail(new Error('PIN belum diisi. Muat ulang halaman.')); return; }
-    var body = Object.assign({ action: action, pin: pin }, params || {});
+    var body = Object.assign({ action: action }, params || {});
     fetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // text/plain: hindari preflight CORS
@@ -168,7 +156,6 @@
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (!res.ok) {
-          if (res.error === 'PIN salah.') { try { localStorage.removeItem('opnamePin'); } catch (e) {} }
           throw new Error(res.error || 'Gagal.');
         }
         return res.data;
