@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stok Opname</title>
+<style>
+  :root {
+    --bg: #f5f6f4; --card: #ffffff; --fg: #1d2421; --muted: #66706b;
+    --line: #dde2de; --accent: #0f6b4f; --accent-fg: #ffffff;
+    --warn: #b3261e; --ok-bg: #e3f3ea; --new-bg: #fff3d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141816; --card: #1d2320; --fg: #e8ece9; --muted: #98a39d;
+      --line: #2f3732; --accent: #3fbf93; --accent-fg: #07130e;
+      --warn: #ff8a80; --ok-bg: #1c3a2d; --new-bg: #3b3318;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 16px; font-size: 13px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+  input[type=text], input[type=number], input[type=search] {
+    width: 100%; padding: 11px 12px; font-size: 16px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--bg); color: var(--fg);
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > div { flex: 1 1 140px; min-width: 0; }
+  .row > div.small { flex: 0 1 110px; }
+  button {
+    font: inherit; font-weight: 600; padding: 11px 16px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--card); color: var(--fg);
+  }
+  button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  button:disabled { opacity: .6; cursor: wait; }
+  .actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .actions .primary { flex: 1 1 140px; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .toast { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--ok-bg); display: none; }
+  .toast.new { background: var(--new-bg); }
+  .toast.err { background: transparent; color: var(--warn); border: 1px solid var(--warn); }
+  .toast.show { display: block; }
+  #readerBox { display: none; margin-top: 12px; }
+  #readerBox.show { display: block; }
+  #reader { width: 100%; max-width: 420px; margin: 0 auto; }
+  .stats { display: flex; gap: 18px; font-size: 13px; color: var(--muted); margin-bottom: 10px; flex-wrap: wrap; }
+  .stats b { color: var(--fg); font-variant-numeric: tabular-nums; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  td.code { font-weight: 600; word-break: break-all; }
+  td.name { color: var(--muted); }
+  td.time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  td.qty input { width: 84px; padding: 7px 8px; font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; }
+  tr.flash td { background: var(--ok-bg); }
+  .del { padding: 6px 10px; font-size: 13px; color: var(--warn); }
+  .empty { color: var(--muted); padding: 18px 4px; text-align: center; }
+  .mode { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .mode label.opt {
+    display: flex; align-items: center; gap: 8px; flex: 1 1 150px; margin: 0; padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: 8px; cursor: pointer; background: var(--bg);
+    font-size: 14px; color: var(--fg); text-transform: none; letter-spacing: 0;
+  }
+  .mode label.opt:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .mode input { accent-color: var(--accent); }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .head input { max-width: 240px; padding: 8px 10px; }
+  @media (max-width: 520px) { td.time, th.time { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Stok Opname</h1>
+  <p class="sub">Scan atau ketik kode. Kode yang sama otomatis dijumlahkan.</p>
+
+  <div class="card">
+    <form id="form" autocomplete="off">
+      <div class="mode" role="radiogroup" aria-label="Mode input">
+        <label class="opt"><input type="radio" name="mode" value="direct" checked> Langsung simpan</label>
+        <label class="opt"><input type="radio" name="mode" value="ask"> Input jumlah dulu</label>
+      </div>
+      <p class="hint" id="modeHint" style="margin:6px 0 12px"></p>
+      <div class="row">
+        <div>
+          <label for="code">Kode barang</label>
+          <input id="code" type="text" inputmode="text" autocapitalize="off" autocomplete="off" placeholder="Scan atau ketik lalu Enter" autofocus>
+        </div>
+        <div class="small">
+          <label for="qty">Jumlah</label>
+          <input id="qty" type="number" step="any" value="1">
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <label for="name">Nama barang (opsional)</label>
+        <input id="name" type="text" placeholder="Diisi sekali, dipakai untuk kode berikutnya" autocomplete="off">
+      </div>
+      <div class="actions">
+        <button class="primary" type="submit" id="btnAdd">Simpan</button>
+        <button type="button" id="btnCam">Scan kamera</button>
+      </div>
+      <div id="toast" class="toast" role="status"></div>
+    </form>
+    <div id="readerBox">
+      <div id="reader"></div>
+      <p class="hint" id="camMsg"></p>
+      <div class="actions"><button type="button" id="btnCamStop">Tutup kamera</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="head">
+      <div class="stats">
+        <span>Jenis barang: <b id="statItems">0</b></span>
+        <span>Total jumlah: <b id="statQty">0</b></span>
+      </div>
+      <input id="search" type="search" placeholder="Cari kode / nama">
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Kode</th><th>Nama</th><th>Jumlah</th><th class="time">Update</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div id="empty" class="empty" hidden>Belum ada data.</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+(function () {
+  var data = {};            // key: kode uppercase -> {code,name,qty,time}
+  var flashKey = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var busy = false;
+
+  /* ---------- koneksi ke Google Apps Script ---------- */
+  // GANTI dengan URL Web App hasil Deploy (berakhiran /exec)
+  var API_URL = 'https://script.google.com/macros/s/AKfycbzvj4YrxvR3KvPuZZiqx36l5WRcYCSt4OYB-kyu9g57IBByrjftHGNUJymueh6Dhm2J_A/exec';
+
+  function getPin() {
+    var p = '';
+    try { p = localStorage.getItem('opnamePin') || ''; } catch (e) {}
+    if (!p) {
+      p = (prompt('Masukkan PIN:') || '').trim();
+      if (p) { try { localStorage.setItem('opnamePin', p); } catch (e) {} }
+    }
+    return p;
+  }
+
+  function call(action, params, ok, fail) {
+    var pin = getPin();
+    if (!pin) { fail(new Error('PIN belum diisi. Muat ulang halaman.')); return; }
+    var body = Object.assign({ action: action, pin: pin }, params || {});
+    fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // text/plain: hindari preflight CORS
+      body: JSON.stringify(body)
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res.ok) {
+          if (res.error === 'PIN salah.') { try { localStorage.removeItem('opnamePin'); } catch (e) {} }
+          throw new Error(res.error || 'Gagal.');
+        }
+        return res.data;
+      })
+      .then(ok, fail);
+  }
+
+  function key(c) { return String(c).trim().toUpperCase(); }
+  function fmt(n) { return Number(n).toLocaleString('id-ID', { maximumFractionDigits: 3 }); }
+
+  function toast(msg, cls) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (cls ? ' ' + cls : '');
+    clearTimeout(toast._t);
+    if (cls !== 'err') toast._t = setTimeout(function () { t.className = 'toast'; }, 3500);
+  }
+
+  var audioCtx;
+  function beep(ok) {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = ok ? 880 : 220;
+      g.gain.value = 0.08;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + (ok ? 0.08 : 0.25));
+    } catch (e) {}
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    var q = key($('search').value);
+    var list = Object.keys(data).map(function (k) { return data[k]; });
+    var total = 0;
+    list.forEach(function (r) { total += r.qty; });
+    $('statItems').textContent = fmt(list.length);
+    $('statQty').textContent = fmt(total);
+
+    list = list.filter(function (r) {
+      return !q || key(r.code).indexOf(q) > -1 || key(r.name).indexOf(q) > -1;
+    });
+    list.sort(function (a, b) { return a.code.localeCompare(b.code, undefined, { numeric: true }); });
+
+    var tb = $('rows');
+    tb.textContent = '';
+    $('empty').hidden = list.length > 0;
+
+    list.forEach(function (r) {
+      var tr = document.createElement('tr');
+      if (flashKey && key(r.code) === flashKey) tr.className = 'flash';
+
+      var c1 = document.createElement('td'); c1.className = 'code'; c1.textContent = r.code;
+      var c2 = document.createElement('td'); c2.className = 'name'; c2.textContent = r.name;
+
+      var c3 = document.createElement('td'); c3.className = 'qty';
+      var inp = document.createElement('input');
+      inp.type = 'number'; inp.step = 'any'; inp.value = r.qty;
+      inp.setAttribute('aria-label', 'Jumlah ' + r.code);
+      inp.addEventListener('change', function () {
+        var v = Number(inp.value);
+        if (!isFinite(v)) { inp.value = r.qty; return; }
+        call('setQty', { code: r.code, qty: v },
+          function (o) { data[key(o.code)] = o; render(); },
+          function (e) { toast(e.message || 'Gagal menyimpan.', 'err'); inp.value = r.qty; });
+      });
+      c3.appendChild(inp);
+
+      var c4 = document.createElement('td'); c4.className = 'time'; c4.textContent = r.time;
+
+      var c5 = document.createElement('td');
+      var del = document.createElement('button');
+      del.className = 'del'; del.type = 'button'; del.textContent = 'Hapus';
+      var armed = false;
+      del.addEventListener('click', function () {
+        if (!armed) {
+          armed = true; del.textContent = 'Yakin?';
+          setTimeout(function () { armed = false; del.textContent = 'Hapus'; }, 3000);
+          return;
+        }
+        del.disabled = true;
+        call('deleteCode', { code: r.code },
+          function () { delete data[key(r.code)]; render(); },
+          function (e) { del.disabled = false; toast(e.message || 'Gagal menghapus.', 'err'); });
+      });
+      c5.appendChild(del);
+
+      [c1, c2, c3, c4, c5].forEach(function (c) { tr.appendChild(c); });
+      tb.appendChild(tr);
+    });
+  }
+
+  /* ---------- simpan ---------- */
+  function submitCode(code, qty, name, fromCamera) {
+    code = String(code || '').trim();
+    if (!code || busy) return;
+    if (String(qty).trim() === '') { toast('Isi jumlah dulu.', 'err'); $('qty').focus(); return; }
+    qty = Number(qty);
+    if (!isFinite(qty) || qty === 0) { toast('Jumlah tidak valid.', 'err'); $('qty').focus(); return; }
+    busy = true;
+    $('btnAdd').disabled = true;
+    call('addScan', { code: code, qty: qty, name: name },
+      function (o) {
+        busy = false; $('btnAdd').disabled = false;
+        data[key(o.code)] = { code: o.code, name: o.name, qty: o.qty, time: o.time };
+        flashKey = key(o.code);
+        render();
+        beep(true);
+        toast((o.isNew ? 'Baru: ' : 'Ditambah: ') + o.code + (o.name ? ' (' + o.name + ')' : '') +
+              ' → total ' + fmt(o.qty), o.isNew ? 'new' : '');
+        if (!fromCamera) {
+          $('code').value = '';
+          $('qty').value = getMode() === 'ask' ? '' : '1';
+          $('code').focus();
+        }
+      },
+      function (e) {
+        busy = false; $('btnAdd').disabled = false;
+        beep(false);
+        toast(e.message || 'Gagal menyimpan.', 'err');
+      });
+  }
+
+  /* ---------- mode: langsung simpan / input jumlah dulu ---------- */
+  function getMode() {
+    var r = document.querySelector('input[name=mode]:checked');
+    return r ? r.value : 'direct';
+  }
+
+  function applyMode(save) {
+    var ask = getMode() === 'ask';
+    $('qty').value = ask ? '' : '1';
+    $('qty').placeholder = ask ? 'Ketik jumlah' : '';
+    $('modeHint').textContent = ask
+      ? 'Scan kode (Enter), kursor pindah ke Jumlah, ketik angka lalu Enter untuk menyimpan.'
+      : 'Scan kode (Enter) langsung tersimpan sebanyak isi kolom Jumlah (awal 1).';
+    if (save) { try { localStorage.setItem('opnameMode', getMode()); } catch (e) {} }
+    $('code').focus();
+  }
+
+  // dipanggil setelah kode masuk (scanner, ketik, atau kamera)
+  function codeEntered(c, fromCamera) {
+    c = String(c || '').trim();
+    if (!c) return;
+    if (getMode() === 'direct') {
+      var q = $('qty').value;
+      submitCode(c, String(q).trim() === '' ? '1' : q, $('name').value, fromCamera);
+      return;
+    }
+    $('code').value = c;
+    var cur = data[key(c)];
+    toast(cur
+      ? c + (cur.name ? ' (' + cur.name + ')' : '') + ' — tercatat ' + fmt(cur.qty) + '. Ketik jumlah lalu Enter.'
+      : c + ' — kode baru. Ketik jumlah lalu Enter.', cur ? '' : 'new');
+    $('qty').focus();
+    $('qty').select();
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=mode]'), function (r) {
+    r.addEventListener('change', function () { applyMode(true); });
+  });
+
+  $('code').addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter') return;
+    ev.preventDefault();
+    codeEntered($('code').value, false);
+  });
+
+  $('qty').addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter') return;
+    ev.preventDefault();
+    if (!$('code').value.trim()) { $('code').focus(); return; }
+    submitCode($('code').value, $('qty').value, $('name').value, false);
+  });
+
+  // tombol Simpan / Enter di kolom nama
+  $('form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!$('code').value.trim()) { $('code').focus(); return; }
+    submitCode($('code').value, $('qty').value, $('name').value, false);
+  });
+
+  (function restoreMode() {
+    try {
+      var m = localStorage.getItem('opnameMode');
+      if (m === 'ask') document.querySelector('input[name=mode][value=ask]').checked = true;
+    } catch (e) {}
+    applyMode(false);
+  })();
+
+  $('search').addEventListener('input', render);
+
+  /* ---------- kamera ---------- */
+  var scanner = null, lastCode = '', lastAt = 0;
+
+  function stopCam() {
+    $('readerBox').className = '';
+    if (scanner) {
+      var s = scanner; scanner = null;
+      s.stop().then(function () { s.clear(); }).catch(function () {});
+    }
+  }
+
+  $('btnCam').addEventListener('click', function () {
+    if (typeof Html5Qrcode === 'undefined') { toast('Library kamera gagal dimuat. Cek koneksi internet.', 'err'); return; }
+    $('readerBox').className = 'show';
+    $('camMsg').textContent = getMode() === 'ask'
+      ? 'Arahkan kamera ke barcode / QR. Setelah terbaca, kamera menutup dan Anda mengisi jumlah.'
+      : 'Arahkan kamera ke barcode / QR. Tiap scan menambah sesuai kolom Jumlah.';
+    scanner = new Html5Qrcode('reader');
+    scanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 260, height: 160 } },
+      function (text) {
+        var now = Date.now();
+        if (text === lastCode && now - lastAt < 2000) return;   // cegah dobel scan
+        lastCode = text; lastAt = now;
+        if (getMode() === 'ask') { stopCam(); codeEntered(text, true); return; }
+        codeEntered(text, true);
+      },
+      function () {}
+    ).catch(function () {
+      $('camMsg').textContent = 'Kamera tidak bisa dibuka di halaman ini. Buka link web app langsung di Chrome (bukan di dalam aplikasi lain) dan izinkan kamera, atau pakai alat scanner / ketik manual.';
+    });
+  });
+  $('btnCamStop').addEventListener('click', stopCam);
+
+  /* ---------- muat awal ---------- */
+  call('getAll', {},
+    function (rows) {
+      rows.forEach(function (r) { data[key(r.code)] = r; });
+      render();
+      $('code').focus();
+    },
+    function (e) { toast(e.message || 'Gagal memuat data.', 'err'); });
+})();
+</script>
+</body>
+</html>
