@@ -46,8 +46,14 @@
   .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
   .toast { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--ok-bg); display: none; }
   .toast.new { background: var(--new-bg); }
-  .toast.err { background: transparent; color: var(--warn); border: 1px solid var(--warn); }
-  .toast.show { display: block; }
+  .toast.err { background: var(--card); color: var(--warn); border: 1px solid var(--warn); }
+  /* notifikasi melayang di atas layar supaya selalu terlihat (kamera / HP) */
+  .toast.show {
+    display: block; position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+    width: min(94vw, 560px); margin: 0; z-index: 100; font-size: 16px; font-weight: 600;
+    border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.25); cursor: pointer;
+  }
+  .toast.err.show { border-color: var(--warn); }
   #readerBox { display: none; margin-bottom: 14px; }
   #readerBox.show { display: block; }
   #reader { width: 100%; max-width: 420px; margin: 0 auto; }
@@ -148,7 +154,7 @@
 
   /* ---------- koneksi ke Google Apps Script ---------- */
   // GANTI dengan URL Web App hasil Deploy (berakhiran /exec)
-  var API_URL = 'https://script.google.com/macros/s/AKfycbzvj4YrxvR3KvPuZZiqx36l5WRcYCSt4OYB-kyu9g57IBByrjftHGNUJymueh6Dhm2J_A/exec';
+  var API_URL = 'GANTI_DENGAN_URL_WEB_APP';
 
   function call(action, params, ok, fail) {
     var body = Object.assign({ action: action }, params || {});
@@ -180,16 +186,39 @@
     if (cls !== 'err') toast._t = setTimeout(function () { t.className = 'toast'; }, 3500);
   }
 
+  $('toast').addEventListener('click', function () { this.className = 'toast'; });
+
   var audioCtx;
-  function beep(ok) {
+  function getAudio() {
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.frequency.value = ok ? 880 : 220;
-      g.gain.value = 0.08;
-      o.connect(g); g.connect(audioCtx.destination);
-      o.start(); o.stop(audioCtx.currentTime + (ok ? 0.08 : 0.25));
+      if (audioCtx.state === 'suspended') audioCtx.resume();
     } catch (e) {}
+    return audioCtx;
+  }
+  // buka izin suara pada sentuhan/ketikan pertama (aturan browser HP)
+  ['pointerdown', 'keydown'].forEach(function (ev) {
+    document.addEventListener(ev, getAudio, { once: true });
+  });
+
+  function tone(freq, start, dur, vol) {
+    var ctx = getAudio();
+    if (!ctx) return;
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'square';
+    o.frequency.value = freq;
+    g.gain.value = vol;
+    o.connect(g); g.connect(ctx.destination);
+    o.start(ctx.currentTime + start);
+    o.stop(ctx.currentTime + start + dur);
+  }
+
+  function beep(ok) {
+    try {
+      if (ok) { tone(1000, 0, 0.12, 0.2); tone(1500, 0.14, 0.14, 0.2); }   // tit-tit: berhasil
+      else    { tone(200, 0, 0.45, 0.25); }                                  // tuut panjang: gagal
+    } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate(ok ? 80 : [200, 100, 200]); } catch (e) {}
   }
 
   /* ---------- render ---------- */
@@ -276,7 +305,7 @@
         flashKey = dkey(o.code, o.rak);
         render();
         beep(true);
-        toast((o.isNew ? 'Baru: ' : 'Ditambah: ') + o.code + (o.name ? ' (' + o.name + ')' : '') +
+        toast('✓ ' + (o.isNew ? 'Baru: ' : 'Ditambah: ') + o.code + (o.name ? ' (' + o.name + ')' : '') +
               ' → total ' + fmt(o.qty), o.isNew ? 'new' : '');
         if (!fromCamera) {
           $('code').value = '';
