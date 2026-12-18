@@ -63,7 +63,8 @@
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
   th { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
-  td.code { font-weight: 600; word-break: break-all; }
+  td.code { font-weight: 600; white-space: nowrap; }
+  th { white-space: nowrap; }
   td.name { color: var(--muted); }
   td.time { color: var(--muted); font-size: 12px; white-space: nowrap; }
   td.qty input { width: 84px; padding: 7px 8px; font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -94,7 +95,14 @@
   .info a { color: var(--accent); cursor: pointer; text-decoration: underline; }
   .setgroup { margin-bottom: 18px; }
   .setgroup h2 { font-size: 15px; margin: 0 0 8px; }
-  @media (max-width: 520px) { td.time, th.time { display: none; } }
+  @media (max-width: 520px) {
+    td.time, th.time { display: none; }
+    .wrap { padding: 10px; }
+    .card { padding: 10px; }
+    th, td { padding: 8px 4px; }
+    td.qty input { width: 68px; padding: 7px 6px; }
+    .del { padding: 6px 8px; }
+  }
 </style>
 </head>
 <body>
@@ -174,12 +182,12 @@
           <span>Jenis barang: <b id="statItems">0</b></span>
           <span>Total jumlah: <b id="statQty">0</b></span>
         </div>
-        <input id="search" type="search" placeholder="Cari rak / kode / nama">
+        <input id="search" type="search" placeholder="Cari rak / kode">
       </div>
       <div class="actions" style="margin:0 0 8px"><button type="button" id="btnReload">Muat ulang data</button></div>
       <div class="tablewrap">
         <table>
-          <thead><tr><th>Rak</th><th>Kode</th><th>Nama</th><th>Jumlah</th><th class="time">Update</th><th></th></tr></thead>
+          <thead><tr><th>Rak</th><th>Kode</th><th>Jumlah</th><th class="time">Update</th><th></th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
@@ -281,7 +289,7 @@
     $('statQty').textContent = fmt(total);
 
     list = list.filter(function (r) {
-      return !q || key(r.code).indexOf(q) > -1 || key(r.name).indexOf(q) > -1 || key(r.rak).indexOf(q) > -1;
+      return !q || key(r.code).indexOf(q) > -1 || key(r.rak).indexOf(q) > -1;
     });
     list.sort(function (a, b) {
       return (a.rak || '').localeCompare(b.rak || '', undefined, { numeric: true }) ||
@@ -298,7 +306,6 @@
 
       var c0 = document.createElement('td'); c0.className = 'code'; c0.textContent = r.rak || '';
       var c1 = document.createElement('td'); c1.className = 'code'; c1.textContent = r.code;
-      var c2 = document.createElement('td'); c2.className = 'name'; c2.textContent = r.name;
 
       var c3 = document.createElement('td'); c3.className = 'qty';
       var inp = document.createElement('input');
@@ -332,7 +339,7 @@
       });
       c5.appendChild(del);
 
-      [c0, c1, c2, c3, c4, c5].forEach(function (c) { tr.appendChild(c); });
+      [c0, c1, c3, c4, c5].forEach(function (c) { tr.appendChild(c); });
       tb.appendChild(tr);
     });
   }
