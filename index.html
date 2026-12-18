@@ -80,76 +80,114 @@
   .mode input { accent-color: var(--accent); }
   .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
   .head input { max-width: 240px; padding: 8px 10px; }
+  .tabs {
+    display: flex; gap: 6px; position: sticky; top: 0; z-index: 20; background: var(--bg);
+    padding: 8px 0; margin: 0 0 12px; border-bottom: 1px solid var(--line);
+  }
+  .tabs button {
+    flex: 1 1 0; padding: 11px 6px; font-size: 15px; font-weight: 600; border-radius: 8px;
+    background: var(--card); color: var(--muted); border: 1px solid var(--line);
+  }
+  .tabs button[aria-selected=true] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .tab[hidden] { display: none; }
+  .info { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+  .info a { color: var(--accent); cursor: pointer; text-decoration: underline; }
+  .setgroup { margin-bottom: 18px; }
+  .setgroup h2 { font-size: 15px; margin: 0 0 8px; }
   @media (max-width: 520px) { td.time, th.time { display: none; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Stok Opname</h1>
-  <p class="sub">Scan atau ketik kode. Kode yang sama otomatis dijumlahkan.</p>
 
-  <div class="card">
-    <div id="readerBox">
-      <div id="reader"></div>
-      <p class="hint" id="camMsg"></p>
-      <div class="actions"><button type="button" id="btnCamStop">Tutup kamera</button></div>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tabbtn-scan" data-tab="scan" aria-selected="true">Scan</button>
+    <button type="button" role="tab" id="tabbtn-settings" data-tab="settings" aria-selected="false">Settings</button>
+    <button type="button" role="tab" id="tabbtn-hasil" data-tab="hasil" aria-selected="false">Hasil Scan</button>
+  </div>
+
+  <!-- ===== TAB SCAN ===== -->
+  <section class="tab" id="tab-scan" role="tabpanel">
+    <div class="card">
+      <div id="readerBox">
+        <div id="reader"></div>
+        <p class="hint" id="camMsg"></p>
+        <div class="actions"><button type="button" id="btnCamStop">Tutup kamera</button></div>
+      </div>
+      <p class="info" id="scanInfo"></p>
+      <form id="form" autocomplete="off">
+        <div style="margin-bottom:10px">
+          <label for="rak">Nomor rak</label>
+          <input id="rak" type="text" autocapitalize="characters" autocomplete="off" placeholder="Isi nomor rak (tetap sampai Anda ganti)">
+        </div>
+        <div class="row">
+          <div>
+            <label for="code">Kode barang</label>
+            <input id="code" type="text" inputmode="text" autocapitalize="off" autocomplete="off" placeholder="Scan atau ketik lalu Enter">
+          </div>
+          <div class="small">
+            <label for="qty">Jumlah</label>
+            <input id="qty" type="number" step="any" value="1">
+          </div>
+        </div>
+        <div style="margin-top:10px">
+          <label for="name">Nama barang (opsional)</label>
+          <input id="name" type="text" placeholder="Diisi sekali, dipakai untuk kode berikutnya" autocomplete="off">
+        </div>
+        <div class="actions">
+          <button class="primary" type="submit" id="btnAdd">Simpan</button>
+          <button type="button" id="btnCam">Scan kamera</button>
+        </div>
+      </form>
     </div>
-    <form id="form" autocomplete="off">
-      <div class="mode" role="radiogroup" aria-label="Mode input">
-        <label class="opt"><input type="radio" name="mode" value="direct" checked> Langsung simpan</label>
-        <label class="opt"><input type="radio" name="mode" value="ask"> Input jumlah dulu</label>
-      </div>
-      <p class="hint" id="modeHint" style="margin:6px 0 12px"></p>
-      <div style="margin-bottom:10px">
-        <label for="rak">Nomor rak</label>
-        <input id="rak" type="text" autocapitalize="characters" autocomplete="off" placeholder="Isi nomor rak (tetap sampai Anda ganti)" autofocus>
-      </div>
-      <div class="row">
-        <div>
-          <label for="code">Kode barang</label>
-          <input id="code" type="text" inputmode="text" autocapitalize="off" autocomplete="off" placeholder="Scan atau ketik lalu Enter">
+  </section>
+
+  <!-- ===== TAB SETTINGS ===== -->
+  <section class="tab" id="tab-settings" role="tabpanel" hidden>
+    <div class="card">
+      <div class="setgroup">
+        <h2>Mode input</h2>
+        <div class="mode" role="radiogroup" aria-label="Mode input">
+          <label class="opt"><input type="radio" name="mode" value="ask" checked> Input jumlah dulu</label>
+          <label class="opt"><input type="radio" name="mode" value="direct"> Langsung simpan</label>
         </div>
-        <div class="small">
-          <label for="qty">Jumlah</label>
-          <input id="qty" type="number" step="any" value="1">
-        </div>
+        <p class="hint" id="modeHint"></p>
       </div>
-      <div style="margin-top:10px">
-        <label for="name">Nama barang (opsional)</label>
-        <input id="name" type="text" placeholder="Diisi sekali, dipakai untuk kode berikutnya" autocomplete="off">
-      </div>
-      <div style="margin:4px 0 12px">
-        <label>Jenis kode yang dibaca kamera</label>
+      <div class="setgroup" style="margin-bottom:0">
+        <h2>Jenis kode yang dibaca kamera</h2>
         <div class="mode" role="radiogroup" aria-label="Jenis kode">
           <label class="opt"><input type="radio" name="ctype" value="barcode" checked> Barcode saja</label>
           <label class="opt"><input type="radio" name="ctype" value="qr"> QR Code saja</label>
           <label class="opt"><input type="radio" name="ctype" value="both"> Keduanya</label>
         </div>
+        <p class="hint">Pengaturan tersimpan di perangkat ini.</p>
       </div>
-      <div class="actions">
-        <button class="primary" type="submit" id="btnAdd">Simpan</button>
-        <button type="button" id="btnCam">Scan kamera</button>
-      </div>
-      <div id="toast" class="toast" role="status"></div>
-    </form>
-  </div>
+    </div>
+  </section>
 
-  <div class="card">
-    <div class="head">
-      <div class="stats">
-        <span>Jenis barang: <b id="statItems">0</b></span>
-        <span>Total jumlah: <b id="statQty">0</b></span>
+  <!-- ===== TAB HASIL SCAN ===== -->
+  <section class="tab" id="tab-hasil" role="tabpanel" hidden>
+    <div class="card">
+      <div class="head">
+        <div class="stats">
+          <span>Jenis barang: <b id="statItems">0</b></span>
+          <span>Total jumlah: <b id="statQty">0</b></span>
+        </div>
+        <input id="search" type="search" placeholder="Cari rak / kode / nama">
       </div>
-      <input id="search" type="search" placeholder="Cari kode / nama">
+      <div class="actions" style="margin:0 0 8px"><button type="button" id="btnReload">Muat ulang data</button></div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Rak</th><th>Kode</th><th>Nama</th><th>Jumlah</th><th class="time">Update</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div id="empty" class="empty" hidden>Belum ada data.</div>
     </div>
-    <div class="tablewrap">
-      <table>
-        <thead><tr><th>Rak</th><th>Kode</th><th>Nama</th><th>Jumlah</th><th class="time">Update</th><th></th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </div>
-    <div id="empty" class="empty" hidden>Belum ada data.</div>
-  </div>
+  </section>
+
+  <div id="toast" class="toast" role="status"></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
@@ -183,7 +221,11 @@
 
   function key(c) { return String(c).trim().toUpperCase(); }
   function dkey(code, rak) { return key(code) + '|' + key(rak || ''); }
-  function focusStart() { if (!$('rak').value.trim()) $('rak').focus(); else $('code').focus(); }
+  var curTab = 'scan';
+  function focusStart() {
+    if (curTab !== 'scan') return;
+    if (!$('rak').value.trim()) $('rak').focus(); else $('code').focus();
+  }
   function fmt(n) { return Number(n).toLocaleString('id-ID', { maximumFractionDigits: 3 }); }
 
   function toast(msg, cls) {
@@ -331,8 +373,31 @@
   /* ---------- mode: langsung simpan / input jumlah dulu ---------- */
   function getMode() {
     var r = document.querySelector('input[name=mode]:checked');
-    return r ? r.value : 'direct';
+    return r ? r.value : 'ask';
   }
+
+  function updateInfo() {
+    var ct = getCType();
+    $('scanInfo').innerHTML = 'Mode: <b>' + (getMode() === 'ask' ? 'Input jumlah dulu' : 'Langsung simpan') +
+      '</b> · Kamera: <b>' + (ct === 'qr' ? 'QR Code saja' : ct === 'both' ? 'Barcode & QR' : 'Barcode saja') +
+      '</b> · <a id="goSettings">Ubah</a>';
+    $('goSettings').addEventListener('click', function () { showTab('settings'); });
+  }
+
+  function showTab(name) {
+    if (name !== 'scan' && typeof stopCam === 'function') stopCam();   // tutup kamera saat keluar tab Scan
+    curTab = name;
+    ['scan', 'settings', 'hasil'].forEach(function (n) {
+      $('tab-' + n).hidden = (n !== name);
+      $('tabbtn-' + n).setAttribute('aria-selected', n === name ? 'true' : 'false');
+    });
+    if (name === 'hasil') render();
+    if (name === 'scan') focusStart();
+    window.scrollTo(0, 0);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) {
+    b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); });
+  });
 
   function applyMode(save) {
     var ask = getMode() === 'ask';
@@ -342,6 +407,7 @@
       ? 'Scan kode (Enter), kursor pindah ke Jumlah, ketik angka lalu Enter untuk menyimpan.'
       : 'Scan kode (Enter) langsung tersimpan sebanyak isi kolom Jumlah (awal 1).';
     if (save) { try { localStorage.setItem('opnameMode', getMode()); } catch (e) {} }
+    updateInfo();
     focusStart();
   }
 
@@ -397,7 +463,7 @@
   (function restoreMode() {
     try {
       var m = localStorage.getItem('opnameMode');
-      if (m === 'ask') document.querySelector('input[name=mode][value=ask]').checked = true;
+      if (m === 'direct') document.querySelector('input[name=mode][value=direct]').checked = true;
     } catch (e) {}
     applyMode(false);
   })();
@@ -470,6 +536,7 @@
   Array.prototype.forEach.call(document.querySelectorAll('input[name=ctype]'), function (r) {
     r.addEventListener('change', function () {
       try { localStorage.setItem('opnameCType', getCType()); } catch (e) {}
+      updateInfo();
       if (scanner) {                // kamera sedang terbuka: mulai ulang dengan jenis baru
         var s = scanner; scanner = null;
         s.stop().then(function () { s.clear(); }).catch(function () {}).then(startCam);
@@ -478,14 +545,20 @@
   });
   $('btnCamStop').addEventListener('click', stopCam);
 
-  /* ---------- muat awal ---------- */
-  call('getAll', {},
-    function (rows) {
-      rows.forEach(function (r) { data[dkey(r.code, r.rak)] = r; });
-      render();
-      focusStart();
-    },
-    function (e) { toast(e.message || 'Gagal memuat data.', 'err'); });
+  /* ---------- muat data ---------- */
+  function loadAll(manual) {
+    call('getAll', {},
+      function (rows) {
+        Object.keys(data).forEach(function (k) { delete data[k]; });
+        rows.forEach(function (r) { data[dkey(r.code, r.rak)] = r; });
+        render();
+        if (manual) toast('Data dimuat ulang.', ''); else focusStart();
+      },
+      function (e) { toast(e.message || 'Gagal memuat data.', 'err'); });
+  }
+  $('btnReload').addEventListener('click', function () { loadAll(true); });
+  updateInfo();
+  loadAll(false);
 })();
 </script>
 </body>
