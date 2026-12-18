@@ -158,6 +158,8 @@
         <h2>Tujuan hasil scan (Google Sheet)</h2>
         <select id="destSel" aria-label="Tujuan aktif"></select>
         <p class="hint">Daftar tujuan diatur lewat file <b>tujuan.json</b> di GitHub dan sama di semua perangkat.</p>
+        <p class="hint" id="destStatus"></p>
+        <div class="actions" style="margin-top:8px"><button type="button" id="btnDestReload">Muat ulang daftar tujuan</button></div>
       </div>
       <div class="setgroup">
         <h2>Mode input</h2>
@@ -243,15 +245,35 @@
     for (var i = 0; i < all.length; i++) if (all[i].name === activeName) return all[i];
     return all.length ? all[0] : null;
   }
-  // baca tujuan.json. Kalau tidak ada / gagal dibaca, daftar kosong.
+  // baca tujuan.json; sharedStatus berisi penjelasan kalau ada masalah
+  var sharedStatus = '';
+  function pick(d, keys) {
+    for (var i = 0; i < keys.length; i++) if (d && typeof d[keys[i]] === 'string' && d[keys[i]].trim()) return d[keys[i]].trim();
+    return '';
+  }
   function loadShared(cb) {
-    fetch('tujuan.json', { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (j) {
-        var arr = Array.isArray(j) ? j : (j && Array.isArray(j.tujuan) ? j.tujuan : []);
-        sharedDest = arr.filter(validDest).map(function (d) { return { name: d.name.trim(), url: d.url.trim() }; });
+    sharedDest = []; sharedStatus = '';
+    fetch('tujuan.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('File tujuan.json tidak ditemukan (kode ' + r.status + '). Pastikan namanya persis tujuan.json (huruf kecil) dan ada di folder yang sama dengan index.html di GitHub.');
+        return r.text();
       })
-      .catch(function () {})
+      .then(function (t) {
+        var j;
+        try { j = JSON.parse(String(t).replace(/^\uFEFF/, '')); }
+        catch (e) { throw new Error('Isi tujuan.json tidak valid (' + e.message + '). Cek tanda kutip " dan koma.'); }
+        var arr = Array.isArray(j) ? j : (j && Array.isArray(j.tujuan) ? j.tujuan : null);
+        if (!arr) throw new Error('Isi tujuan.json harus berupa daftar [ { "name": "...", "url": "..." } ].');
+        var ok = [];
+        arr.forEach(function (d) {
+          var name = pick(d, ['name', 'nama']), url = pick(d, ['url', 'link']);
+          if (name && /^https:\/\//i.test(url)) ok.push({ name: name, url: url });
+        });
+        sharedDest = ok;
+        if (!arr.length) sharedStatus = 'tujuan.json terbaca tapi daftarnya kosong.';
+        else if (ok.length < arr.length) sharedStatus = (arr.length - ok.length) + ' entri dilewati: tiap entri harus punya "name" dan "url" yang diawali https://.';
+      })
+      .catch(function (e) { sharedStatus = (e && e.message) || 'Gagal membaca tujuan.json.'; })
       .then(cb);
   }
   loadDest();
@@ -648,11 +670,31 @@
     switchDest('Pindah ke tujuan: ' + all[i].name);
   });
 
+  function showDestStatus() {
+    $('destStatus').textContent = sharedStatus
+      ? 'Masalah: ' + sharedStatus
+      : 'Terbaca ' + sharedDest.length + ' tujuan dari tujuan.json.';
+    $('destStatus').style.color = sharedStatus ? 'var(--warn)' : '';
+  }
+
+  $('btnDestReload').addEventListener('click', function () {
+    var had = !!activeDest();
+    loadShared(function () {
+      renderDest(); updateInfo(); showDestStatus();
+      toast(sharedStatus ? 'Masalah: ' + sharedStatus : 'Daftar tujuan dimuat ulang.', sharedStatus ? 'err' : '');
+      if (!had && activeDest()) loadAll();
+    });
+  });
+
   loadShared(function () {
     renderDest();
     updateInfo();
+    showDestStatus();
     if (activeDest()) loadAll();
-    else { showTab('settings'); toast('Belum ada tujuan. Isi file tujuan.json di GitHub dulu.', 'err'); }
+    else {
+      showTab('settings');
+      toast(sharedStatus ? 'Masalah: ' + sharedStatus : 'Belum ada tujuan. Isi file tujuan.json di GitHub dulu.', 'err');
+    }
   });
 })();
 </script>
