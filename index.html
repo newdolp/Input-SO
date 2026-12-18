@@ -91,6 +91,10 @@
   }
   .tabs button[aria-selected=true] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
   .tab[hidden] { display: none; }
+  select {
+    width: 100%; padding: 11px 12px; font-size: 16px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--bg); color: var(--fg);
+  }
   .info { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
   .info a { color: var(--accent); cursor: pointer; text-decoration: underline; }
   .setgroup { margin-bottom: 18px; }
@@ -151,6 +155,25 @@
   <section class="tab" id="tab-settings" role="tabpanel" hidden>
     <div class="card">
       <div class="setgroup">
+        <h2>Tujuan hasil scan (Google Sheet)</h2>
+        <label for="destSel">Tujuan aktif</label>
+        <select id="destSel"></select>
+        <div style="margin-top:10px">
+          <label for="destName">Nama tujuan</label>
+          <input id="destName" type="text" placeholder="mis. Toko Ciledug" autocomplete="off">
+        </div>
+        <div style="margin-top:10px">
+          <label for="destUrl">URL Web App (berakhiran /exec)</label>
+          <input id="destUrl" type="text" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
+        </div>
+        <div class="actions">
+          <button class="primary" type="button" id="btnDestSave">Simpan &amp; pakai</button>
+          <button type="button" id="btnDestNew">Tambah baru</button>
+          <button type="button" class="del" id="btnDestDel">Hapus</button>
+        </div>
+        <p class="hint">Pilih tujuan lain di daftar untuk berpindah Google Sheet. Menyimpan dengan nama yang sama memperbarui URL-nya. "Hapus" hanya menghapus dari daftar di perangkat ini, data di Google Sheet tidak ikut terhapus.</p>
+      </div>
+      <div class="setgroup">
         <h2>Mode input</h2>
         <div class="mode" role="radiogroup" aria-label="Mode input">
           <label class="opt"><input type="radio" name="mode" value="ask" checked> Input jumlah dulu</label>
@@ -175,6 +198,7 @@
     <div class="card">
       <div class="head">
         <div class="stats">
+          <span>Tujuan: <b id="statDest">-</b></span>
           <span>Jenis barang: <b id="statItems">0</b></span>
           <span>Total jumlah: <b id="statQty">0</b></span>
         </div>
@@ -203,12 +227,29 @@
   var busy = false;
 
   /* ---------- koneksi ke Google Apps Script ---------- */
-  // GANTI dengan URL Web App hasil Deploy (berakhiran /exec)
-  var API_URL = 'https://script.google.com/macros/s/AKfycbzvj4YrxvR3KvPuZZiqx36l5WRcYCSt4OYB-kyu9g57IBByrjftHGNUJymueh6Dhm2J_A/exec';
+  // Opsional: isi URL Web App (berakhiran /exec) sebagai tujuan awal. Boleh dikosongkan,
+  // tujuan bisa diatur dari tab Settings.
+  var DEFAULT_URL = '';
+
+  var dest = { list: [], active: -1 };
+  function loadDest() {
+    try {
+      var d = JSON.parse(localStorage.getItem('opnameDest') || 'null');
+      if (d && Array.isArray(d.list)) dest = d;
+    } catch (e) {}
+    if (!dest.list.length && DEFAULT_URL) dest = { list: [{ name: 'Utama', url: DEFAULT_URL }], active: 0 };
+    if (dest.active >= dest.list.length || dest.active < -1) dest.active = dest.list.length ? 0 : -1;
+    if (dest.active === -1 && dest.list.length) dest.active = 0;
+  }
+  function saveDest() { try { localStorage.setItem('opnameDest', JSON.stringify(dest)); } catch (e) {} }
+  function activeDest() { return dest.active >= 0 ? dest.list[dest.active] : null; }
+  loadDest();
 
   function call(action, params, ok, fail) {
+    var d = activeDest();
+    if (!d) { fail(new Error('Tujuan belum diatur. Buka tab Settings.')); return; }
     var body = Object.assign({ action: action }, params || {});
-    fetch(API_URL, {
+    fetch(d.url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // text/plain: hindari preflight CORS
       body: JSON.stringify(body)
@@ -381,9 +422,12 @@
 
   function updateInfo() {
     var ct = getCType();
-    $('scanInfo').innerHTML = 'Mode: <b>' + (getMode() === 'ask' ? 'Input jumlah dulu' : 'Langsung simpan') +
+    var ad = activeDest();
+    $('statDest').textContent = ad ? ad.name : '-';
+    $('scanInfo').innerHTML = 'Tujuan: <b id="infoDest"></b> · Mode: <b>' + (getMode() === 'ask' ? 'Input jumlah dulu' : 'Langsung simpan') +
       '</b> · Kamera: <b>' + (ct === 'qr' ? 'QR Code saja' : ct === 'both' ? 'Barcode & QR' : 'Barcode saja') +
       '</b> · <a id="goSettings">Ubah</a>';
+    $('infoDest').textContent = ad ? ad.name : 'belum diatur';
     $('goSettings').addEventListener('click', function () { showTab('settings'); });
   }
 
@@ -549,19 +593,92 @@
   $('btnCamStop').addEventListener('click', stopCam);
 
   /* ---------- muat data ---------- */
-  function loadAll(manual) {
+  function loadAll(msg) {
     call('getAll', {},
       function (rows) {
         Object.keys(data).forEach(function (k) { delete data[k]; });
         rows.forEach(function (r) { data[dkey(r.code, r.rak)] = r; });
         render();
-        if (manual) toast('Data dimuat ulang.', ''); else focusStart();
+        if (msg) toast(msg, ''); else focusStart();
       },
       function (e) { toast(e.message || 'Gagal memuat data.', 'err'); });
   }
-  $('btnReload').addEventListener('click', function () { loadAll(true); });
+  $('btnReload').addEventListener('click', function () { loadAll('Data dimuat ulang.'); });
+
+  /* ---------- pengaturan tujuan (ganti Google Sheet) ---------- */
+  function renderDest() {
+    var sel = $('destSel');
+    sel.innerHTML = '';
+    if (!dest.list.length) {
+      var o0 = document.createElement('option');
+      o0.textContent = '(belum ada tujuan)'; o0.value = '-1';
+      sel.appendChild(o0);
+    }
+    dest.list.forEach(function (d, i) {
+      var o = document.createElement('option');
+      o.value = String(i); o.textContent = d.name;
+      sel.appendChild(o);
+    });
+    if (dest.active >= 0) sel.value = String(dest.active);
+    var ad = activeDest();
+    $('destName').value = ad ? ad.name : '';
+    $('destUrl').value = ad ? ad.url : '';
+  }
+
+  // dipanggil setiap tujuan berganti: kosongkan data lama lalu muat dari tujuan baru
+  function switchDest(msg) {
+    Object.keys(data).forEach(function (k) { delete data[k]; });
+    render();
+    updateInfo();
+    if (activeDest()) loadAll(msg);
+  }
+
+  $('destSel').addEventListener('change', function () {
+    var i = Number($('destSel').value);
+    if (!(i >= 0)) return;
+    dest.active = i; saveDest(); renderDest();
+    switchDest('Pindah ke tujuan: ' + dest.list[i].name);
+  });
+
+  $('btnDestSave').addEventListener('click', function () {
+    var name = $('destName').value.trim(), url = $('destUrl').value.trim();
+    if (!name) { toast('Isi nama tujuan dulu.', 'err'); $('destName').focus(); return; }
+    if (!/^https:\/\//i.test(url)) { toast('URL harus diawali https:// (URL Web App hasil Deploy).', 'err'); $('destUrl').focus(); return; }
+    var idx = -1;
+    dest.list.forEach(function (d, i) { if (d.name.toLowerCase() === name.toLowerCase()) idx = i; });
+    if (idx >= 0) dest.list[idx] = { name: name, url: url };
+    else { dest.list.push({ name: name, url: url }); idx = dest.list.length - 1; }
+    dest.active = idx; saveDest(); renderDest();
+    switchDest('Tersimpan. Terhubung ke: ' + name);
+  });
+
+  $('btnDestNew').addEventListener('click', function () {
+    $('destName').value = ''; $('destUrl').value = '';
+    $('destName').focus();
+  });
+
+  (function () {
+    var btn = $('btnDestDel'), armed = false;
+    btn.addEventListener('click', function () {
+      if (dest.active < 0) return;
+      if (!armed) {
+        armed = true; btn.textContent = 'Yakin?';
+        setTimeout(function () { armed = false; btn.textContent = 'Hapus'; }, 3000);
+        return;
+      }
+      armed = false; btn.textContent = 'Hapus';
+      dest.list.splice(dest.active, 1);
+      dest.active = dest.list.length ? 0 : -1;
+      saveDest(); renderDest();
+      switchDest(dest.active >= 0 ? 'Pindah ke tujuan: ' + dest.list[0].name : null);
+      if (dest.active < 0) toast('Tujuan dihapus. Tambahkan tujuan baru.', 'err');
+    });
+  })();
+
+  renderDest();
   updateInfo();
-  loadAll(false);
+  if (activeDest()) loadAll();
+  else { showTab('settings'); toast('Isi tujuan hasil scan (URL Web App) di bawah ini dulu.', 'err'); }
 })();
 </script>
 </body>
