@@ -118,6 +118,14 @@
         <label for="name">Nama barang (opsional)</label>
         <input id="name" type="text" placeholder="Diisi sekali, dipakai untuk kode berikutnya" autocomplete="off">
       </div>
+      <div style="margin:4px 0 12px">
+        <label>Jenis kode yang dibaca kamera</label>
+        <div class="mode" role="radiogroup" aria-label="Jenis kode">
+          <label class="opt"><input type="radio" name="ctype" value="barcode" checked> Barcode saja</label>
+          <label class="opt"><input type="radio" name="ctype" value="qr"> QR Code saja</label>
+          <label class="opt"><input type="radio" name="ctype" value="both"> Keduanya</label>
+        </div>
+      </div>
       <div class="actions">
         <button class="primary" type="submit" id="btnAdd">Simpan</button>
         <button type="button" id="btnCam">Scan kamera</button>
@@ -407,16 +415,40 @@
     }
   }
 
-  $('btnCam').addEventListener('click', function () {
+  /* jenis kode yang dibaca kamera: barcode saja / QR saja / keduanya */
+  function getCType() {
+    var r = document.querySelector('input[name=ctype]:checked');
+    return r ? r.value : 'barcode';
+  }
+  function camFormats() {
+    var F = Html5QrcodeSupportedFormats, t = getCType();
+    var bar = [F.CODE_128, F.CODE_39, F.CODE_93, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.ITF, F.CODABAR];
+    if (t === 'qr') return [F.QR_CODE];
+    if (t === 'both') return bar.concat([F.QR_CODE]);
+    return bar;
+  }
+  (function () {
+    var v = null;
+    try { v = localStorage.getItem('opnameCType'); } catch (e) {}
+    var el = v && document.querySelector('input[name=ctype][value=' + v + ']');
+    if (el) el.checked = true;
+  })();
+
+  function startCam() {
     if (typeof Html5Qrcode === 'undefined') { toast('Library kamera gagal dimuat. Cek koneksi internet.', 'err'); return; }
+    var t = getCType();
+    var label = t === 'qr' ? 'QR code' : t === 'both' ? 'barcode / QR code' : 'barcode';
     $('readerBox').className = 'show';
-    $('camMsg').textContent = getMode() === 'ask'
-      ? 'Arahkan kamera ke barcode / QR. Setelah terbaca, kamera menutup dan Anda mengisi jumlah.'
-      : 'Arahkan kamera ke barcode / QR. Tiap scan menambah sesuai kolom Jumlah.';
-    scanner = new Html5Qrcode('reader');
+    $('camMsg').textContent = (getMode() === 'ask'
+      ? 'Arahkan kamera ke ' + label + '. Setelah terbaca, kamera menutup dan Anda mengisi jumlah.'
+      : 'Arahkan kamera ke ' + label + '. Tiap scan menambah sesuai kolom Jumlah.') +
+      (t === 'barcode' ? ' QR code di sebelahnya diabaikan.' : '');
+    scanner = new Html5Qrcode('reader', { formatsToSupport: camFormats(), verbose: false });
+    // area baca: barcode = lebar & pendek, QR = kotak
+    var box = t === 'qr' ? { width: 220, height: 220 } : { width: 280, height: 120 };
     scanner.start(
       { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 260, height: 160 } },
+      { fps: 10, qrbox: box },
       function (text) {
         var now = Date.now();
         if (text === lastCode && now - lastAt < 2000) return;   // cegah dobel scan
@@ -427,6 +459,21 @@
       function () {}
     ).catch(function () {
       $('camMsg').textContent = 'Kamera tidak bisa dibuka di halaman ini. Buka link web app langsung di Chrome (bukan di dalam aplikasi lain) dan izinkan kamera, atau pakai alat scanner / ketik manual.';
+    });
+  }
+
+  $('btnCam').addEventListener('click', function () {
+    if (scanner) return;            // kamera sudah terbuka
+    startCam();
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=ctype]'), function (r) {
+    r.addEventListener('change', function () {
+      try { localStorage.setItem('opnameCType', getCType()); } catch (e) {}
+      if (scanner) {                // kamera sedang terbuka: mulai ulang dengan jenis baru
+        var s = scanner; scanner = null;
+        s.stop().then(function () { s.clear(); }).catch(function () {}).then(startCam);
+      }
     });
   });
   $('btnCamStop').addEventListener('click', stopCam);
