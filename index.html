@@ -139,10 +139,6 @@
             <input id="qty" type="number" step="any" value="1">
           </div>
         </div>
-        <div style="margin-top:10px">
-          <label for="name">Nama barang (opsional)</label>
-          <input id="name" type="text" placeholder="Diisi sekali, dipakai untuk kode berikutnya" autocomplete="off">
-        </div>
         <div class="actions">
           <button class="primary" type="submit" id="btnAdd">Simpan</button>
           <button type="button" id="btnCam">Scan kamera</button>
@@ -425,7 +421,7 @@
     if (!$('rak').value.trim()) { toast('Isi nomor rak dulu.', 'err'); $('rak').focus(); return; }
     if (getMode() === 'direct') {
       var q = $('qty').value;
-      submitCode(c, String(q).trim() === '' ? '1' : q, $('name').value, fromCamera);
+      submitCode(c, String(q).trim() === '' ? '1' : q, '', fromCamera);
       return;
     }
     $('code').value = c;
@@ -457,14 +453,14 @@
     if (ev.key !== 'Enter') return;
     ev.preventDefault();
     if (!$('code').value.trim()) { $('code').focus(); return; }
-    submitCode($('code').value, $('qty').value, $('name').value, false);
+    submitCode($('code').value, $('qty').value, '', false);
   });
 
   // tombol Simpan / Enter di kolom nama
   $('form').addEventListener('submit', function (ev) {
     ev.preventDefault();
     if (!$('code').value.trim()) { $('code').focus(); return; }
-    submitCode($('code').value, $('qty').value, $('name').value, false);
+    submitCode($('code').value, $('qty').value, '', false);
   });
 
   (function restoreMode() {
