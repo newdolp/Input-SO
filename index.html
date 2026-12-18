@@ -156,23 +156,8 @@
     <div class="card">
       <div class="setgroup">
         <h2>Tujuan hasil scan (Google Sheet)</h2>
-        <label for="destSel">Tujuan aktif</label>
-        <select id="destSel"></select>
-        <div style="margin-top:10px">
-          <label for="destName">Nama tujuan</label>
-          <input id="destName" type="text" placeholder="mis. Toko Ciledug" autocomplete="off">
-        </div>
-        <div style="margin-top:10px">
-          <label for="destUrl">URL Web App (berakhiran /exec)</label>
-          <input id="destUrl" type="text" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
-        </div>
-        <div class="actions">
-          <button class="primary" type="button" id="btnDestSave">Simpan &amp; pakai</button>
-          <button type="button" id="btnDestNew">Tambah baru</button>
-          <button type="button" class="del" id="btnDestDel">Hapus</button>
-        </div>
-        <p class="hint" id="destShared" hidden>Tujuan "(bersama)" berasal dari file <b>tujuan.json</b> di GitHub dan berlaku di semua perangkat. Untuk mengubahnya, edit file tersebut. Untuk menambah tujuan khusus perangkat ini, tekan "Tambah baru".</p>
-        <p class="hint">Pilih tujuan lain di daftar untuk berpindah Google Sheet. Tujuan buatan sendiri hanya tersimpan di perangkat ini; "Hapus" tidak menghapus data di Google Sheet.</p>
+        <select id="destSel" aria-label="Tujuan aktif"></select>
+        <p class="hint">Daftar tujuan diatur lewat file <b>tujuan.json</b> di GitHub dan sama di semua perangkat.</p>
       </div>
       <div class="setgroup">
         <h2>Mode input</h2>
@@ -232,9 +217,8 @@
   // tujuan bisa diatur dari tab Settings.
   var DEFAULT_URL = '';
 
-  var localDest = [];     // tujuan buatan sendiri (tersimpan di perangkat ini)
-  var sharedDest = [];    // tujuan dari file tujuan.json di GitHub (sama di semua perangkat)
-  var activeName = '';
+  var sharedDest = [];    // daftar tujuan dari file tujuan.json di GitHub (sama di semua perangkat)
+  var activeName = '';    // tujuan yang dipilih di perangkat ini
 
   function validDest(d) {
     return d && typeof d.name === 'string' && d.name.trim() && /^https:\/\//i.test(String(d.url || '').trim());
@@ -242,23 +226,16 @@
   function loadDest() {
     try {
       var d = JSON.parse(localStorage.getItem('opnameDest') || 'null');
-      if (d && Array.isArray(d.list)) {
-        localDest = d.list.filter(validDest);
-        if (typeof d.activeName === 'string') activeName = d.activeName;
-        else if (typeof d.active === 'number' && d.list[d.active]) activeName = d.list[d.active].name;  // format lama
-      }
+      if (d && typeof d.activeName === 'string') activeName = d.activeName;
+      else if (d && Array.isArray(d.list) && typeof d.active === 'number' && d.list[d.active]) activeName = d.list[d.active].name;
     } catch (e) {}
   }
   function saveDest() {
-    try { localStorage.setItem('opnameDest', JSON.stringify({ list: localDest, activeName: activeName })); } catch (e) {}
+    try { localStorage.setItem('opnameDest', JSON.stringify({ activeName: activeName })); } catch (e) {}
   }
   function allDest() {
-    var seen = {}, out = [];
-    sharedDest.forEach(function (d) { seen[d.name.toLowerCase()] = 1; out.push({ name: d.name, url: d.url, shared: true }); });
-    localDest.forEach(function (d) {
-      if (!seen[d.name.toLowerCase()]) out.push({ name: d.name, url: d.url, shared: false });
-    });
-    if (!out.length && DEFAULT_URL) out.push({ name: 'Utama', url: DEFAULT_URL, shared: true });
+    var out = sharedDest.slice();
+    if (!out.length && DEFAULT_URL) out.push({ name: 'Utama', url: DEFAULT_URL });
     return out;
   }
   function activeDest() {
@@ -266,7 +243,7 @@
     for (var i = 0; i < all.length; i++) if (all[i].name === activeName) return all[i];
     return all.length ? all[0] : null;
   }
-  // baca tujuan.json (daftar tujuan bersama). Kalau tidak ada / gagal dibaca, diabaikan.
+  // baca tujuan.json. Kalau tidak ada / gagal dibaca, daftar kosong.
   function loadShared(cb) {
     fetch('tujuan.json', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : []; })
@@ -639,13 +616,7 @@
   }
   $('btnReload').addEventListener('click', function () { loadAll('Data dimuat ulang.'); });
 
-  /* ---------- pengaturan tujuan (ganti Google Sheet) ---------- */
-  function setEditable(on) {
-    $('destName').readOnly = !on; $('destUrl').readOnly = !on;
-    $('btnDestSave').disabled = !on;
-    $('destShared').hidden = on;
-  }
-
+  /* ---------- pilihan tujuan (ganti Google Sheet) ---------- */
   function renderDest() {
     var sel = $('destSel'), all = allDest(), ad = activeDest();
     sel.innerHTML = '';
@@ -656,14 +627,10 @@
     }
     all.forEach(function (d, i) {
       var o = document.createElement('option');
-      o.value = String(i); o.textContent = d.name + (d.shared ? ' (bersama)' : '');
+      o.value = String(i); o.textContent = d.name;
       if (ad && d.name === ad.name) o.selected = true;
       sel.appendChild(o);
     });
-    $('destName').value = ad ? ad.name : '';
-    $('destUrl').value = ad ? ad.url : '';
-    setEditable(!ad || !ad.shared);
-    $('btnDestDel').disabled = !ad || ad.shared;
   }
 
   // dipanggil setiap tujuan berganti: kosongkan data lama lalu muat dari tujuan baru
@@ -677,53 +644,15 @@
   $('destSel').addEventListener('change', function () {
     var all = allDest(), i = Number($('destSel').value);
     if (!(i >= 0) || !all[i]) return;
-    activeName = all[i].name; saveDest(); renderDest();
+    activeName = all[i].name; saveDest();
     switchDest('Pindah ke tujuan: ' + all[i].name);
   });
-
-  $('btnDestSave').addEventListener('click', function () {
-    var name = $('destName').value.trim(), url = $('destUrl').value.trim();
-    if (!name) { toast('Isi nama tujuan dulu.', 'err'); $('destName').focus(); return; }
-    if (!/^https:\/\//i.test(url)) { toast('URL harus diawali https:// (URL Web App hasil Deploy).', 'err'); $('destUrl').focus(); return; }
-    var clash = sharedDest.some(function (d) { return d.name.toLowerCase() === name.toLowerCase(); });
-    if (clash) { toast('Nama itu sudah dipakai tujuan bersama. Pakai nama lain.', 'err'); $('destName').focus(); return; }
-    var idx = -1;
-    localDest.forEach(function (d, i) { if (d.name.toLowerCase() === name.toLowerCase()) idx = i; });
-    if (idx >= 0) localDest[idx] = { name: name, url: url };
-    else localDest.push({ name: name, url: url });
-    activeName = name; saveDest(); renderDest();
-    switchDest('Tersimpan. Terhubung ke: ' + name);
-  });
-
-  $('btnDestNew').addEventListener('click', function () {
-    setEditable(true);
-    $('destName').value = ''; $('destUrl').value = '';
-    $('destName').focus();
-  });
-
-  (function () {
-    var btn = $('btnDestDel'), armed = false;
-    btn.addEventListener('click', function () {
-      var ad = activeDest();
-      if (!ad || ad.shared) return;
-      if (!armed) {
-        armed = true; btn.textContent = 'Yakin?';
-        setTimeout(function () { armed = false; btn.textContent = 'Hapus'; }, 3000);
-        return;
-      }
-      armed = false; btn.textContent = 'Hapus';
-      localDest = localDest.filter(function (d) { return d.name !== ad.name; });
-      activeName = ''; saveDest(); renderDest();
-      switchDest('Tujuan dihapus. Pindah ke: ' + (activeDest() ? activeDest().name : '-'));
-      if (!activeDest()) toast('Tujuan dihapus. Tambahkan tujuan baru.', 'err');
-    });
-  })();
 
   loadShared(function () {
     renderDest();
     updateInfo();
     if (activeDest()) loadAll();
-    else { showTab('settings'); toast('Isi tujuan hasil scan (URL Web App) di Settings dulu.', 'err'); }
+    else { showTab('settings'); toast('Belum ada tujuan. Isi file tujuan.json di GitHub dulu.', 'err'); }
   });
 })();
 </script>
