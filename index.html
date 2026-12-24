@@ -50,7 +50,7 @@
   /* notifikasi melayang di atas layar supaya selalu terlihat (kamera / HP) */
   .toast.show {
     display: block; position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
-    width: min(94vw, 560px); margin: 0; z-index: 100; font-size: 16px; font-weight: 600;
+    width: min(94vw, 560px); margin: 0; z-index: 300; font-size: 16px; font-weight: 600;
     border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.25); cursor: pointer;
   }
   .toast.err.show { border-color: var(--warn); }
@@ -99,6 +99,28 @@
   .info a { color: var(--accent); cursor: pointer; text-decoration: underline; }
   .setgroup { margin-bottom: 18px; }
   .setgroup h2 { font-size: 15px; margin: 0 0 8px; }
+
+  /* nama petugas yang sedang dipakai */
+  .who { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .who b { color: var(--fg); font-size: 14px; }
+  .who.none b { color: var(--warn); }
+  .who a { color: var(--accent); cursor: pointer; text-decoration: underline; }
+
+  /* layar pilih petugas: menutup seluruh aplikasi sampai nama dipilih */
+  .overlay {
+    position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.6);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .overlay[hidden] { display: none; }
+  .overlay-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
+    width: min(94vw, 420px); max-height: 90vh; overflow: auto;
+  }
+  .overlay-card h2 { margin: 0 0 6px; font-size: 18px; }
+  .plist { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+  .pbtn { text-align: left; padding: 13px 14px; font-size: 16px; }
+  .pbtn.sel { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); background: var(--ok-bg); }
+
   @media (max-width: 520px) {
     td.time, th.time { display: none; }
     .wrap { padding: 10px; }
@@ -112,6 +134,7 @@
 <body>
 <div class="wrap">
   <h1>Stok Opname</h1>
+  <div class="who none" id="whoBar">Petugas: <b id="whoName">belum dipilih</b> <a id="whoChange">Pilih</a></div>
 
   <div class="tabs" role="tablist">
     <button type="button" role="tab" id="tabbtn-scan" data-tab="scan" aria-selected="true">Scan</button>
@@ -206,6 +229,21 @@
   <div id="toast" class="toast" role="status"></div>
 </div>
 
+<!-- ===== LAYAR PILIH PETUGAS (wajib sebelum aplikasi dipakai) ===== -->
+<div id="petugasOverlay" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="petugasTitle">
+  <div class="overlay-card">
+    <h2 id="petugasTitle">Pilih nama petugas</h2>
+    <p class="hint" id="petugasMsg" style="margin-top:0">Memuat daftar petugas...</p>
+    <div id="petugasList" class="plist"></div>
+    <div class="actions">
+      <button type="button" class="primary" id="btnPetugasGo" disabled>Mulai</button>
+      <button type="button" id="btnPetugasReload">Muat ulang daftar</button>
+      <button type="button" id="btnPetugasSettings">Buka Settings</button>
+      <button type="button" id="btnPetugasCancel" hidden>Batal</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script>
 (function () {
@@ -213,6 +251,11 @@
   var flashKey = null;
   var $ = function (id) { return document.getElementById(id); };
   var busy = false;
+
+  /* ---------- petugas ---------- */
+  var petugas = '';         // nama petugas yang sedang dipakai (dipilih ulang setiap aplikasi dibuka)
+  var pendingName = '';     // nama yang ditandai di layar pilih petugas, belum dikonfirmasi
+  var petugasCb = null;
 
   /* ---------- koneksi ke Google Apps Script ---------- */
   // Opsional: isi URL Web App (berakhiran /exec) sebagai tujuan awal. Boleh dikosongkan,
@@ -302,6 +345,7 @@
   var curTab = 'scan';
   function focusStart() {
     if (curTab !== 'scan') return;
+    if (!$('petugasOverlay').hidden) return;
     if (!$('rak').value.trim()) $('rak').focus(); else $('code').focus();
   }
   function fmt(n) { return Number(n).toLocaleString('id-ID', { maximumFractionDigits: 3 }); }
@@ -349,6 +393,87 @@
     try { if (navigator.vibrate) navigator.vibrate(ok ? 80 : [200, 100, 200]); } catch (e) {}
   }
 
+  /* ---------- pilih petugas ---------- */
+  function updateWho() {
+    $('whoName').textContent = petugas || 'belum dipilih';
+    $('whoChange').textContent = petugas ? 'Ganti' : 'Pilih';
+    $('whoBar').className = 'who' + (petugas ? '' : ' none');
+  }
+
+  function renderPetugas(list) {
+    var box = $('petugasList');
+    box.textContent = '';
+    pendingName = '';
+    $('btnPetugasGo').disabled = true;
+    if (!list.length) {
+      $('petugasMsg').textContent = 'Daftar petugas kosong. Isi sheet Petugas (kolom Nama) lalu tekan Muat ulang daftar.';
+      return;
+    }
+    $('petugasMsg').textContent = 'Pilih nama Anda, lalu tekan Mulai.';
+    list.forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'pbtn'; b.textContent = n;
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () {
+        pendingName = n;
+        Array.prototype.forEach.call(box.children, function (x) {
+          var on = (x === b);
+          x.classList.toggle('sel', on);
+          x.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        $('btnPetugasGo').disabled = false;
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function loadPetugas() {
+    $('petugasMsg').textContent = 'Memuat daftar petugas...';
+    $('petugasList').textContent = '';
+    $('btnPetugasGo').disabled = true;
+    pendingName = '';
+    call('getPetugas', {},
+      function (list) { renderPetugas(Array.isArray(list) ? list : []); },
+      function (e) { $('petugasMsg').textContent = (e && e.message) || 'Gagal memuat daftar petugas.'; });
+  }
+
+  // tampilkan layar pilih petugas; cb dipanggil setelah nama dipilih
+  function askPetugas(cb) {
+    petugasCb = cb || null;
+    stopCamSafe();
+    $('btnPetugasCancel').hidden = !petugas;
+    $('petugasOverlay').hidden = false;
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
+    loadPetugas();
+  }
+
+  $('btnPetugasGo').addEventListener('click', function () {
+    if (!pendingName) return;
+    petugas = pendingName;
+    $('petugasOverlay').hidden = true;
+    updateWho();
+    toast('Petugas: ' + petugas, '');
+    var cb = petugasCb; petugasCb = null;
+    if (cb) cb(); else focusStart();
+  });
+  $('btnPetugasReload').addEventListener('click', loadPetugas);
+  $('btnPetugasCancel').addEventListener('click', function () {
+    $('petugasOverlay').hidden = true;
+    petugasCb = null;
+    focusStart();
+  });
+  // jalan keluar kalau tujuan bermasalah: buka Settings (nama tetap wajib dipilih sebelum scan)
+  $('btnPetugasSettings').addEventListener('click', function () {
+    $('petugasOverlay').hidden = true;
+    petugasCb = null;
+    showTab('settings');
+  });
+  $('whoChange').addEventListener('click', function () {
+    askPetugas(function () { focusStart(); });
+  });
+
+  function stopCamSafe() { if (typeof stopCam === 'function') stopCam(); }
+
   /* ---------- render ---------- */
   function render() {
     var q = key($('search').value);
@@ -384,7 +509,8 @@
       inp.addEventListener('change', function () {
         var v = Number(inp.value);
         if (!isFinite(v)) { inp.value = r.qty; return; }
-        call('setQty', { code: r.code, qty: v, rak: r.rak },
+        if (!petugas) { inp.value = r.qty; askPetugas(function () { focusStart(); }); return; }
+        call('setQty', { code: r.code, qty: v, rak: r.rak, petugas: petugas },
           function (o) { data[dkey(o.code, o.rak)] = o; render(); },
           function (e) { toast(e.message || 'Gagal menyimpan.', 'err'); inp.value = r.qty; });
       });
@@ -418,6 +544,7 @@
   function submitCode(code, qty, name, fromCamera) {
     code = String(code || '').trim();
     if (!code || busy) return;
+    if (!petugas) { askPetugas(function () { focusStart(); }); return; }
     var rak = $('rak').value.trim();
     if (!rak) { toast('Isi nomor rak dulu.', 'err'); $('rak').focus(); return; }
     if (String(qty).trim() === '') { toast('Isi jumlah dulu.', 'err'); $('qty').focus(); return; }
@@ -425,10 +552,10 @@
     if (!isFinite(qty) || qty === 0) { toast('Jumlah tidak valid.', 'err'); $('qty').focus(); return; }
     busy = true;
     $('btnAdd').disabled = true;
-    call('addScan', { code: code, qty: qty, name: name, rak: rak },
+    call('addScan', { code: code, qty: qty, name: name, rak: rak, petugas: petugas },
       function (o) {
         busy = false; $('btnAdd').disabled = false;
-        data[dkey(o.code, o.rak)] = { code: o.code, name: o.name, qty: o.qty, time: o.time, rak: o.rak };
+        data[dkey(o.code, o.rak)] = { code: o.code, name: o.name, qty: o.qty, time: o.time, rak: o.rak, petugas: o.petugas };
         flashKey = dkey(o.code, o.rak);
         render();
         beep(true);
@@ -495,6 +622,7 @@
   function codeEntered(c, fromCamera) {
     c = String(c || '').trim();
     if (!c) return;
+    if (!petugas) { stopCamSafe(); askPetugas(function () { focusStart(); }); return; }
     if (!$('rak').value.trim()) { toast('Isi nomor rak dulu.', 'err'); $('rak').focus(); return; }
     if (getMode() === 'direct') {
       var q = $('qty').value;
@@ -610,6 +738,7 @@
 
   $('btnCam').addEventListener('click', function () {
     if (scanner) return;            // kamera sudah terbuka
+    if (!petugas) { askPetugas(function () { focusStart(); }); return; }
     startCam();
   });
 
@@ -655,12 +784,15 @@
     });
   }
 
-  // dipanggil setiap tujuan berganti: kosongkan data lama lalu muat dari tujuan baru
+  // dipanggil setiap tujuan berganti: kosongkan data lama, pilih petugas lagi (daftar petugas
+  // tiap tujuan bisa berbeda), lalu muat data dari tujuan baru
   function switchDest(msg) {
     Object.keys(data).forEach(function (k) { delete data[k]; });
     render();
     updateInfo();
-    if (activeDest()) loadAll(msg);
+    petugas = '';
+    updateWho();
+    if (activeDest()) askPetugas(function () { loadAll(msg); });
   }
 
   $('destSel').addEventListener('change', function () {
@@ -682,16 +814,18 @@
     loadShared(function () {
       renderDest(); updateInfo(); showDestStatus();
       toast(sharedStatus ? 'Masalah: ' + sharedStatus : 'Daftar tujuan dimuat ulang.', sharedStatus ? 'err' : '');
-      if (!had && activeDest()) loadAll();
+      if (!had && activeDest()) askPetugas(function () { loadAll(); });
     });
   });
 
+  // saat aplikasi dibuka: baca tujuan, lalu WAJIB pilih petugas sebelum aplikasi dipakai
   loadShared(function () {
     renderDest();
     updateInfo();
     showDestStatus();
-    if (activeDest()) loadAll();
-    else {
+    if (activeDest()) {
+      askPetugas(function () { loadAll(); });
+    } else {
       showTab('settings');
       toast(sharedStatus ? 'Masalah: ' + sharedStatus : 'Belum ada tujuan. Isi file tujuan.json di GitHub dulu.', 'err');
     }
