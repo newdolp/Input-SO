@@ -8,13 +8,13 @@
   :root {
     --bg: #f5f6f4; --card: #ffffff; --fg: #1d2421; --muted: #66706b;
     --line: #dde2de; --accent: #0f6b4f; --accent-fg: #ffffff;
-    --warn: #b3261e; --ok-bg: #e3f3ea; --new-bg: #fff3d6;
+    --warn: #b3261e; --ok-bg: #e3f3ea; --new-bg: #fff3d6; --plus: #8a5a00;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #141816; --card: #1d2320; --fg: #e8ece9; --muted: #98a39d;
       --line: #2f3732; --accent: #3fbf93; --accent-fg: #07130e;
-      --warn: #ff8a80; --ok-bg: #1c3a2d; --new-bg: #3b3318;
+      --warn: #ff8a80; --ok-bg: #1c3a2d; --new-bg: #3b3318; --plus: #f2b84b;
     }
   }
   * { box-sizing: border-box; }
@@ -121,22 +121,40 @@
   .pbtn { text-align: left; padding: 13px 14px; font-size: 16px; }
   .pbtn.sel { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); background: var(--ok-bg); }
 
-  /* tab revisi */
+  /* tab revisi: satu kartu per barang, satu baris per rak */
   .revTitle { font-size: 17px; font-weight: 700; }
   .bar { height: 6px; background: var(--line); border-radius: 3px; margin: 8px 0 4px; overflow: hidden; }
   .bar > div { height: 6px; background: var(--accent); width: 0; }
-  .rev-item { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 8px; cursor: pointer; background: var(--bg); }
-  .rev-item.locked { opacity: .65; cursor: not-allowed; }
-  .rev-item .t { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
-  .rev-item .n { font-weight: 600; word-break: break-word; }
-  .rev-item .m { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .rev-group { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 10px; background: var(--bg); }
+  .rev-group .t { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+  .rev-group .n { font-weight: 700; word-break: break-word; }
+  .rev-group .m, .rev-line .m { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .badge { font-size: 11px; padding: 2px 8px; border-radius: 6px; white-space: nowrap; border: 1px solid var(--line); }
   .badge.w { background: var(--new-bg); border-color: transparent; }
   .badge.s { background: var(--ok-bg); border-color: transparent; }
-  .chip { display: inline-block; margin-top: 4px; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--new-bg); }
-  .revName { font-size: 18px; font-weight: 700; word-break: break-word; }
-  .warnbox { padding: 8px 10px; border-radius: 8px; background: var(--new-bg); font-size: 13px; margin-top: 8px; }
-  .addbox { margin-top: 10px; padding: 10px; border: 1px dashed var(--line); border-radius: 8px; }
+  .rev-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--line); margin-top: 8px; }
+  .rev-line .lbl { flex: 1 1 130px; min-width: 0; }
+  .rev-line .lbl b { font-size: 15px; }
+  .rev-line .act { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .rev-line .act input[type=number] { width: 92px; padding: 8px; font-size: 16px; text-align: right; }
+  .rev-line .act input[type=text] { width: 100px; padding: 8px; font-size: 16px; }
+  .rev-line .act button { padding: 8px 12px; font-size: 14px; }
+  .rev-line .done { color: var(--accent); font-weight: 700; }
+  .rev-line .muted { color: var(--muted); font-size: 13px; }
+  .rev-line .was { flex-basis: 100%; font-size: 12px; color: var(--muted); text-align: right; }
+  .sum { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
+  .sum > div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--bg); }
+  .sum .k { font-size: 12px; color: var(--muted); }
+  .sum .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .sum .net { grid-column: 1 / -1; }
+  .neg { color: var(--warn); }
+  .pos { color: var(--plus); }
+  .sec { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline; margin-top: 18px; padding-bottom: 4px; border-bottom: 2px solid var(--line); font-weight: 700; }
+  .sec small { font-weight: 600; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .rev-group .sel { font-size: 13px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .lockbox { padding: 8px 10px; border-radius: 8px; background: var(--new-bg); font-size: 13px; font-weight: 600; margin: 8px 0; }
+  .linkbtn { background: none; border: none; color: var(--accent); padding: 6px 0 0; margin-top: 6px; text-decoration: underline; font-weight: 600; font-size: 13px; }
+  .addbox { margin-top: 8px; padding: 10px; border: 1px dashed var(--line); border-radius: 8px; }
 
   @media (max-width: 520px) {
     td.time, th.time { display: none; }
@@ -203,6 +221,9 @@
         <span class="badge s" id="revProg"></span>
       </div>
       <div class="bar"><div id="revBar"></div></div>
+      <div class="lockbox" id="revLock" hidden>Revisi sudah dinyatakan selesai oleh admin. Data revisi terkunci dan hanya bisa dilihat.</div>
+      <p class="hint" id="revSelWarn" hidden style="color:var(--warn)"></p>
+      <div class="sum" id="revSum" hidden></div>
 
       <div id="readerBoxRev">
         <div id="readerRev"></div>
@@ -229,45 +250,6 @@
       </div>
       <div id="revList"></div>
       <div id="revEmpty" class="empty" hidden></div>
-    </div>
-
-    <div class="card" id="revForm" hidden>
-      <div class="hint" style="margin:0" id="revFormTop"></div>
-      <div class="revName" id="revFormName"></div>
-      <p class="hint" id="revFormMeta" style="margin-top:2px"></p>
-      <div id="revFormInfo" hidden><span class="chip" id="revFormChip"></span></div>
-      <div class="warnbox" id="revFormWarn" hidden></div>
-
-      <div id="revRakWrap" hidden style="margin-top:12px">
-        <label for="revRak">Nomor rak tempat barang ditemukan</label>
-        <input id="revRak" type="text" autocapitalize="characters" autocomplete="off" placeholder="Kosongkan kalau jumlah 0 (tidak ketemu)">
-      </div>
-      <div style="margin-top:12px">
-        <label for="revQty">Jumlah hasil hitung ulang</label>
-        <input id="revQty" type="number" step="any" min="0" inputmode="decimal" placeholder="0 kalau tidak ketemu">
-        <p class="hint">Isi TOTAL barang ini di rak tersebut. Angka ini menggantikan hitungan sebelumnya, bukan menambah.</p>
-      </div>
-      <div class="actions">
-        <button class="primary" type="button" id="btnRevSave">Simpan</button>
-        <button type="button" id="btnRevCancel">Batal</button>
-      </div>
-      <div class="actions" style="margin-top:8px">
-        <button type="button" id="btnRevAddToggle">Tambah rak lain</button>
-      </div>
-      <div class="addbox" id="revAddBox" hidden>
-        <p class="hint" style="margin-top:0">Barang ini ternyata ada juga di rak lain yang tidak tercatat di daftar.</p>
-        <div class="row">
-          <div>
-            <label for="revAddRak">Nomor rak lain</label>
-            <input id="revAddRak" type="text" autocapitalize="characters" autocomplete="off">
-          </div>
-          <div class="small">
-            <label for="revAddQty">Jumlah</label>
-            <input id="revAddQty" type="number" step="any" min="0" inputmode="decimal">
-          </div>
-        </div>
-        <div class="actions"><button type="button" id="btnRevAddSave">Simpan rak lain</button></div>
-      </div>
     </div>
   </section>
 
@@ -565,7 +547,7 @@
   });
   $('whoChange').addEventListener('click', function () {
     // baris revisi yang sedang dipegang dilepas dulu atas nama petugas lama
-    revDrop(function () { askPetugas(function () { focusStart(); }); });
+    revDropAll(function () { askPetugas(function () { focusStart(); }); });
   });
 
   /* ---------- render hitungan awal ---------- */
@@ -697,9 +679,9 @@
     if (name === 'scan') focusStart();
     if (name === 'revisi') {
       if (!petugas) { askPetugas(function () { loadRev(); }); }
-      else if (!revCur) loadRev();
+      else loadRev();
       if (!revTimer) revTimer = setInterval(function () {
-        if (curTab === 'revisi' && !revCur && !revBusy && petugas && $('petugasOverlay').hidden) loadRev();
+        if (curTab === 'revisi' && !revEditing() && !revBusy && petugas && $('petugasOverlay').hidden) loadRev();
       }, 30000);
     } else if (revTimer) {
       clearInterval(revTimer); revTimer = null;
@@ -890,12 +872,26 @@
 
   /* ============================================================
    * REVISI
+   * Satu kartu per barang; di dalamnya satu baris per rak lengkap dengan jumlah sebelumnya.
+   * Petugas menghitung ulang rak yang sedang didatangi dan menyimpan PER RAK.
+   * Barang baru dianggap Selesai kalau semua raknya sudah diisi.
    * ============================================================ */
-  var rev = { putaran: 0, rows: [], lockMin: 10 };
-  var revCur = null;        // baris yang sedang dibuka untuk dihitung ulang
+  var rev = { putaran: 0, rows: [], lockMin: 10, sel: null, selError: '', locked: false };
+  var revDraft = {};        // isian yang belum disimpan: revKey -> { qty, rak }
+  var revWas = {};          // jumlah lama pada baris Selesai yang dibuka untuk hitung ulang
+  var revAddOpen = {};      // kode -> true kalau kotak "Rak lain" terbuka
+  var revAddDraft = {};     // kode -> { rak, qty }
   var revBusy = false;
+  var revFocusKey = '';
 
   function revKey(code, rak) { return key(code) + '|' + key(rak || ''); }
+  function rp(n) { n = Math.round(n); return (n < 0 ? '-' : (n > 0 ? '+' : '')) + 'Rp ' + fmt(Math.abs(n)); }
+  function isMine(r) { return !rev.locked && r.status === 'Sedang dihitung' && !!petugas && key(r.by) === key(petugas); }
+  function isLockedByOther(r) { return r.status === 'Sedang dihitung' && !!r.by && key(r.by) !== key(petugas); }
+  function revEditing() {
+    if (rev.locked) return false;
+    return rev.rows.some(isMine) || Object.keys(revAddOpen).some(function (k) { return revAddOpen[k]; });
+  }
 
   function loadRev(msg) {
     if (revBusy) return;
@@ -904,6 +900,10 @@
         rev.putaran = res.putaran || 0;
         rev.rows = res.rows || [];
         rev.lockMin = res.lockMin || 10;
+        rev.sel = res.sel || null;
+        rev.selError = res.selError || '';
+        rev.locked = !!res.locked;
+        if (rev.locked) { revDraft = {}; revWas = {}; revAddOpen = {}; revAddDraft = {}; }
         renderRev();
         if (msg) toast(msg, '');
       },
@@ -915,22 +915,66 @@
       });
   }
 
-  function isLockedByOther(r) {
-    return r.status === 'Sedang dihitung' && r.by && key(r.by) !== key(petugas);
+  // kelompokkan baris daftar menjadi satu entri per barang
+  function revGroups() {
+    var map = {}, order = [];
+    rev.rows.forEach(function (r) {
+      var k = key(r.code);
+      if (!map[k]) { map[k] = { code: r.code, name: r.name, rows: [] }; order.push(k); }
+      map[k].rows.push(r);
+    });
+    return order.map(function (k) {
+      var g = map[k];
+      g.rows.sort(function (a, b) { return (a.rak || '').localeCompare(b.rak || '', undefined, { numeric: true }); });
+      g.total = g.rows.length;
+      g.done = g.rows.filter(function (r) { return r.status === 'Selesai'; }).length;
+      g.prior = g.rows.reduce(function (s, r) { return s + (r.prior || 0); }, 0);
+      g.raks = g.rows.filter(function (r) { return !!r.rak; }).length;
+      g.sel = rev.sel ? (rev.sel[key(g.code)] || null) : null;
+      return g;
+    });
+  }
+
+  // total selisih minus / plus (qty dan nilai HPP) dari SEMUA barang di daftar revisi
+  function revTotals(groups) {
+    var t = { minus: { n: 0, q: 0, v: 0 }, plus: { n: 0, q: 0, v: 0 }, ok: { n: 0 } };
+    groups.forEach(function (g) {
+      if (!g.sel || g.sel.selisih === 0) { t.ok.n++; return; }
+      var b = g.sel.selisih < 0 ? t.minus : t.plus;
+      b.n++; b.q += g.sel.selisih; b.v += g.sel.nominal;
+    });
+    return t;
+  }
+
+  function sumCell(title, n, q, v, cls, extra) {
+    var c = document.createElement('div');
+    if (extra) c.className = extra;
+    var k = document.createElement('div'); k.className = 'k'; k.textContent = title;
+    var x = document.createElement('div'); x.className = 'v ' + cls;
+    x.textContent = rp(v);
+    var y = document.createElement('div'); y.className = 'm';
+    y.textContent = n === null ? '' : n + ' barang';
+    c.appendChild(k); c.appendChild(x); if (y.textContent) c.appendChild(y);
+    return c;
   }
 
   function renderRev() {
     var list = $('revList');
     list.textContent = '';
-    var total = rev.rows.length, done = 0;
-    rev.rows.forEach(function (r) { if (r.status === 'Selesai') done++; });
+    var groups = revGroups();
+    var doneG = groups.filter(function (g) { return g.done === g.total; }).length;
 
     $('revTitle').textContent = rev.putaran >= 1 ? 'Revisi ' + rev.putaran : 'Revisi';
-    $('revProg').textContent = done + ' / ' + total + ' selesai';
-    $('revBar').style.width = total ? Math.round(done * 100 / total) + '%' : '0';
-    $('revSub').textContent = rev.putaran >= 1
-      ? 'Hitung ulang barang berikut, lalu isi jumlah di rak masing-masing.'
-      : '';
+    $('revProg').textContent = doneG + ' / ' + groups.length + ' barang selesai';
+    $('revBar').style.width = groups.length ? Math.round(doneG * 100 / groups.length) + '%' : '0';
+    $('revLock').hidden = !rev.locked;
+    $('revSub').textContent = rev.putaran < 1 ? '' : (rev.locked
+      ? 'Revisi selesai. Data hanya bisa dilihat.'
+      : 'Hitung ulang di setiap rak lalu simpan per rak. Barang selesai kalau semua raknya sudah diisi.');
+
+    $('revSelWarn').hidden = !(rev.putaran >= 1 && !rev.sel && rev.selError);
+    $('revSelWarn').textContent = rev.selError ? 'Selisih dan nilai tidak bisa ditampilkan: ' + rev.selError : '';
+    if (rev.putaran < 1) $('revSum').hidden = true;
 
     if (rev.putaran < 1) {
       $('revEmpty').hidden = false;
@@ -940,68 +984,226 @@
 
     var q = key($('revSearch').value);
     var onlyOpen = $('revFilter').value === 'belum';
-    var shown = rev.rows.filter(function (r) {
-      if (onlyOpen && r.status === 'Selesai') return false;
+    var shown = groups.filter(function (g) {
+      if (onlyOpen && g.done === g.total) return false;
       if (!q) return true;
-      return key(r.code).indexOf(q) > -1 || key(r.name).indexOf(q) > -1 || key(r.rak).indexOf(q) > -1;
+      return key(g.code).indexOf(q) > -1 || key(g.name).indexOf(q) > -1 ||
+        g.rows.some(function (r) { return key(r.rak).indexOf(q) > -1; });
     });
 
     $('revEmpty').hidden = shown.length > 0;
     if (!shown.length) {
-      $('revEmpty').textContent = total === 0
+      $('revEmpty').textContent = groups.length === 0
         ? 'Daftar revisi kosong.'
         : (onlyOpen && !q ? 'Semua barang sudah selesai dihitung ulang.' : 'Tidak ada barang yang cocok.');
     }
 
-    shown.forEach(function (r) {
-      var locked = isLockedByOther(r);
-      var d = document.createElement('div');
-      d.className = 'rev-item' + (locked ? ' locked' : '');
+    if (rev.sel) {
+      var tot = revTotals(groups);
+      var sum = $('revSum');
+      sum.textContent = '';
+      sum.appendChild(sumCell('Selisih Minus', tot.minus.n, tot.minus.q, tot.minus.v, 'neg'));
+      sum.appendChild(sumCell('Selisih Plus', tot.plus.n, tot.plus.q, tot.plus.v, 'pos'));
+      sum.appendChild(sumCell('Netto (plus + minus)', null, 0, tot.minus.v + tot.plus.v,
+        (tot.minus.v + tot.plus.v) < 0 ? 'neg' : ((tot.minus.v + tot.plus.v) > 0 ? 'pos' : ''), 'net'));
+      sum.hidden = false;
 
-      var t = document.createElement('div'); t.className = 't';
-      var n = document.createElement('div'); n.className = 'n'; n.textContent = r.name || r.code;
-      var b = document.createElement('span');
-      if (r.status === 'Selesai') { b.className = 'badge s'; b.textContent = 'Selesai: ' + fmt(r.qty === null ? 0 : r.qty); }
-      else if (r.status === 'Sedang dihitung') { b.className = 'badge w'; b.textContent = 'Dihitung ' + r.by; }
-      else { b.className = 'badge'; b.textContent = 'Belum'; }
-      t.appendChild(n); t.appendChild(b);
+      var byCode = function (a, b) { return String(a.code).localeCompare(String(b.code), undefined, { numeric: true }); };
+      var minus = shown.filter(function (g) { return g.sel && g.sel.selisih < 0; })
+        .sort(function (a, b) { return a.sel.nominal - b.sel.nominal || a.sel.selisih - b.sel.selisih || byCode(a, b); });
+      var plus = shown.filter(function (g) { return g.sel && g.sel.selisih > 0; })
+        .sort(function (a, b) { return b.sel.nominal - a.sel.nominal || b.sel.selisih - a.sel.selisih || byCode(a, b); });
+      var okl = shown.filter(function (g) { return !g.sel || g.sel.selisih === 0; }).sort(byCode);
 
-      var m = document.createElement('div'); m.className = 'm';
-      m.textContent = r.code + ' · Rak ' + (r.rak || '(belum ada rak)') + ' · Sebelumnya ' + fmt(r.prior);
-
-      d.appendChild(t); d.appendChild(m);
-      if (r.info) {
-        var chip = document.createElement('span'); chip.className = 'chip'; chip.textContent = r.info;
-        d.appendChild(chip);
-      }
-
-      var armed = false;
-      d.addEventListener('click', function () {
-        if (locked) { toast('Sedang dihitung oleh ' + r.by + '.', 'err'); return; }
-        if (r.status === 'Selesai') {
-          if (!armed) {
-            armed = true;
-            toast('Sudah selesai (' + fmt(r.qty === null ? 0 : r.qty) + '). Tap lagi untuk hitung ulang.', 'new');
-            setTimeout(function () { armed = false; }, 4000);
-            return;
-          }
-        }
-        revOpenRow(r, r.status === 'Selesai');
+      [
+        { title: 'Selisih Minus', arr: minus, cls: 'neg', t: tot.minus },
+        { title: 'Selisih Plus', arr: plus, cls: 'pos', t: tot.plus },
+        { title: 'Sesuai', arr: okl, cls: '', t: null }
+      ].forEach(function (sec) {
+        if (!sec.arr.length) return;
+        var hd = document.createElement('div'); hd.className = 'sec';
+        var l = document.createElement('span'); l.textContent = sec.title;
+        var r = document.createElement('small'); r.className = sec.cls;
+        r.textContent = sec.t
+          ? sec.t.n + ' barang · ' + rp(sec.t.v)
+          : sec.arr.length + ' barang';
+        hd.appendChild(l); hd.appendChild(r);
+        list.appendChild(hd);
+        sec.arr.forEach(function (g) { list.appendChild(revGroupEl(g)); });
       });
-      list.appendChild(d);
-    });
+    } else {
+      $('revSum').hidden = true;
+      shown.forEach(function (g) { list.appendChild(revGroupEl(g)); });
+    }
+
+    if (revFocusKey) {
+      var el = list.querySelector('[data-focus="1"]');
+      revFocusKey = '';
+      if (el) { el.focus(); try { el.scrollIntoView({ block: 'center' }); } catch (e) {} }
+    }
   }
 
-  // ambil satu baris (dikunci atas nama petugas), lalu tampilkan form hitung ulang
-  function revOpenRow(r, reopened) {
-    if (!petugas) { askPetugas(function () { revOpenRow(r, reopened); }); return; }
+  function mkBtn(text, cls, fn) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = text;
+    if (cls) b.className = cls;
+    b.addEventListener('click', fn);
+    return b;
+  }
+
+  function revGroupEl(g) {
+    var box = document.createElement('div'); box.className = 'rev-group';
+
+    var t = document.createElement('div'); t.className = 't';
+    var n = document.createElement('div'); n.className = 'n'; n.textContent = g.name || g.code;
+    var b = document.createElement('span');
+    if (g.done === g.total) { b.className = 'badge s'; b.textContent = 'Selesai'; }
+    else if (g.done > 0) { b.className = 'badge w'; b.textContent = g.done + ' / ' + g.total + ' rak'; }
+    else { b.className = 'badge'; b.textContent = 'Belum'; }
+    t.appendChild(n); t.appendChild(b);
+
+    var m = document.createElement('div'); m.className = 'm';
+    m.textContent = g.code + (g.raks ? ' · ' + g.raks + ' rak' : '') + ' · Total sebelumnya ' + fmt(g.prior);
+    box.appendChild(t); box.appendChild(m);
+
+    if (g.sel) {
+      var sl = document.createElement('div');
+      sl.className = 'sel ' + (g.sel.selisih < 0 ? 'neg' : (g.sel.selisih > 0 ? 'pos' : ''));
+      sl.textContent = g.sel.selisih === 0
+        ? 'Sesuai'
+        : 'Nilai selisih ' + rp(g.sel.nominal) +
+          (!g.sel.inMaster ? ' (tidak ada di master, HPP 0)' : (g.sel.hpp === 0 ? ' (HPP 0)' : ''));
+      box.appendChild(sl);
+    }
+
+    g.rows.forEach(function (r) { box.appendChild(revLineEl(r)); });
+    box.appendChild(revAddEl(g));
+    return box;
+  }
+
+  function revLineEl(r) {
+    var kk = revKey(r.code, r.rak);
+    var line = document.createElement('div'); line.className = 'rev-line';
+
+    var lbl = document.createElement('div'); lbl.className = 'lbl';
+    var rb = document.createElement('b'); rb.textContent = 'Rak ' + (r.rak || '(belum ada rak)');
+    var rs = document.createElement('div'); rs.className = 'm'; rs.textContent = 'Sebelumnya ' + fmt(r.prior);
+    lbl.appendChild(rb); lbl.appendChild(rs);
+    line.appendChild(lbl);
+
+    var act = document.createElement('div'); act.className = 'act';
+
+    if (rev.locked) {
+      var st = document.createElement('span');
+      if (r.status === 'Selesai') { st.className = 'done'; st.textContent = '✓ ' + fmt(r.qty === null ? 0 : r.qty); }
+      else { st.className = 'muted'; st.textContent = 'Belum dihitung'; }
+      act.appendChild(st);
+      line.appendChild(act);
+      return line;
+    }
+
+    if (isMine(r)) {
+      var d = revDraft[kk] || (revDraft[kk] = { qty: '', rak: '' });
+      if (!r.rak) {
+        var ri = document.createElement('input');
+        ri.type = 'text'; ri.placeholder = 'Rak'; ri.autocapitalize = 'characters'; ri.autocomplete = 'off';
+        ri.value = d.rak;
+        ri.setAttribute('aria-label', 'Nomor rak tempat barang ditemukan');
+        ri.addEventListener('input', function () { d.rak = ri.value; });
+        act.appendChild(ri);
+      }
+      var qi = document.createElement('input');
+      qi.type = 'number'; qi.step = 'any'; qi.min = '0'; qi.inputMode = 'decimal'; qi.placeholder = '0 = tidak ketemu';
+      qi.value = d.qty;
+      qi.setAttribute('aria-label', 'Jumlah hasil hitung ulang rak ' + (r.rak || ''));
+      if (revFocusKey === kk) qi.setAttribute('data-focus', '1');
+      qi.addEventListener('input', function () { d.qty = qi.value; });
+      qi.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); revSaveLine(r); }
+      });
+      act.appendChild(qi);
+      var bs = mkBtn('Simpan', 'primary', function () { revSaveLine(r); });
+      act.appendChild(bs);
+      act.appendChild(mkBtn('Batal', '', function () { revCancelLine(r); }));
+      line.appendChild(act);
+      if (revWas[kk] !== undefined) {
+        var was = document.createElement('div'); was.className = 'was';
+        was.textContent = 'Sudah dihitung ' + fmt(revWas[kk]) + '. Menyimpan akan menggantikan angka itu.';
+        line.appendChild(was);
+      }
+      return line;
+    }
+
+    if (isLockedByOther(r)) {
+      var lk = document.createElement('span'); lk.className = 'muted'; lk.textContent = 'Dihitung ' + r.by;
+      act.appendChild(lk);
+    } else if (r.status === 'Selesai') {
+      var ok = document.createElement('span'); ok.className = 'done';
+      ok.textContent = '✓ ' + fmt(r.qty === null ? 0 : r.qty);
+      act.appendChild(ok);
+      act.appendChild(mkBtn('Ubah', '', function () { revClaim(r); }));
+    } else {
+      act.appendChild(mkBtn('Hitung', 'primary', function () { revClaim(r); }));
+    }
+    line.appendChild(act);
+    return line;
+  }
+
+  function revAddEl(g) {
+    if (rev.locked) return document.createElement('div');
+    var k = key(g.code);
+    var wrap = document.createElement('div');
+    wrap.appendChild(mkBtn(revAddOpen[k] ? 'Tutup' : '+ Rak lain', 'linkbtn', function () {
+      if (revAddOpen[k]) delete revAddOpen[k]; else revAddOpen[k] = true;
+      renderRev();
+    }));
+    if (!revAddOpen[k]) return wrap;
+
+    var d = revAddDraft[k] || (revAddDraft[k] = { rak: '', qty: '' });
+    var box = document.createElement('div'); box.className = 'addbox';
+    var hint = document.createElement('p'); hint.className = 'hint'; hint.style.marginTop = '0';
+    hint.textContent = 'Barang ini ada juga di rak lain yang tidak tercatat di daftar.';
+    box.appendChild(hint);
+    var act = document.createElement('div'); act.className = 'rev-line'; act.style.borderTop = '0'; act.style.margin = '0'; act.style.padding = '0';
+    var ri = document.createElement('input');
+    ri.type = 'text'; ri.placeholder = 'Rak lain'; ri.autocapitalize = 'characters'; ri.autocomplete = 'off'; ri.value = d.rak;
+    ri.style.width = '110px';
+    ri.addEventListener('input', function () { d.rak = ri.value; });
+    var qi = document.createElement('input');
+    qi.type = 'number'; qi.step = 'any'; qi.min = '0'; qi.inputMode = 'decimal'; qi.placeholder = 'Jumlah'; qi.value = d.qty;
+    qi.style.width = '92px';
+    qi.addEventListener('input', function () { d.qty = qi.value; });
+    var sv = mkBtn('Simpan rak lain', 'primary', function () { revAddSave(g); });
+    sv.style.padding = '8px 12px'; sv.style.fontSize = '14px';
+    act.appendChild(ri); act.appendChild(qi); act.appendChild(sv);
+    box.appendChild(act);
+    wrap.appendChild(box);
+    return wrap;
+  }
+
+  function revReplaceRow(oldKey, o) {
+    for (var i = 0; i < rev.rows.length; i++) {
+      if (revKey(rev.rows[i].code, rev.rows[i].rak) === oldKey) { rev.rows[i] = o; return; }
+    }
+    rev.rows.push(o);
+  }
+
+  // ambil satu rak (dikunci atas nama petugas) lalu tampilkan isian jumlah
+  function revClaim(r) {
+    if (rev.locked) { toast('Revisi sudah dinyatakan selesai. Data terkunci.', 'err'); return; }
+    if (!petugas) { askPetugas(function () { revClaim(r); }); return; }
     if (revBusy) return;
     revBusy = true;
+    var kk = revKey(r.code, r.rak);
+    var was = r.status === 'Selesai' ? (r.qty === null ? 0 : r.qty) : null;
     call('revOpen', { code: r.code, rak: r.rak, petugas: petugas },
       function (o) {
         revBusy = false;
-        revCur = o;
-        showRevForm(o, reopened, r);
+        if (was !== null) revWas[kk] = was; else delete revWas[kk];
+        revDraft[kk] = { qty: '', rak: '' };
+        revFocusKey = kk;
+        revReplaceRow(kk, o);
+        renderRev();
       },
       function (e) {
         revBusy = false;
@@ -1010,114 +1212,101 @@
       });
   }
 
-  function showRevForm(o, reopened, original) {
-    $('revListCard').hidden = true;
-    $('revForm').hidden = false;
-    $('revFormTop').textContent = 'Revisi ' + rev.putaran + ' · ' + petugas;
-    $('revFormName').textContent = o.name || o.code;
-    $('revFormMeta').textContent = o.code + ' · Rak ' + (o.rak || '(belum ada rak)') + ' · Sebelumnya ' + fmt(o.prior);
-    $('revFormInfo').hidden = !o.info;
-    $('revFormChip').textContent = o.info || '';
-    var warn = $('revFormWarn');
-    if (reopened) {
-      warn.hidden = false;
-      warn.textContent = 'Baris ini sudah selesai (jumlah ' + fmt(original && original.qty !== null ? original.qty : 0) +
-        '). Menyimpan akan menggantikan angka itu.';
-    } else { warn.hidden = true; warn.textContent = ''; }
-    var noRak = !o.rak;
-    $('revRakWrap').hidden = !noRak;
-    $('revRak').value = '';
-    $('revQty').value = '';
-    $('revAddBox').hidden = true;
-    $('revAddRak').value = ''; $('revAddQty').value = '';
-    window.scrollTo(0, 0);
-    if (noRak) $('revRak').focus(); else $('revQty').focus();
-  }
-
-  function hideRevForm() {
-    revCur = null;
-    $('revForm').hidden = true;
-    $('revListCard').hidden = false;
-  }
-
-  // lepas baris yang sedang dipegang (batal / ganti petugas), lalu lanjut ke cb
-  function revDrop(cb) {
-    if (!revCur || !petugas) { if (revCur) hideRevForm(); if (cb) cb(); return; }
-    var cur = revCur, who = petugas;
-    hideRevForm();
-    call('revRelease', { code: cur.code, rak: cur.rak, petugas: who },
-      function () { if (cb) cb(); },
-      function () { if (cb) cb(); });
-  }
-
-  $('btnRevCancel').addEventListener('click', function () {
-    revDrop(function () { loadRev(); });
-  });
-
-  $('btnRevSave').addEventListener('click', function () {
-    if (!revCur || revBusy) return;
-    var raw = $('revQty').value;
-    if (String(raw).trim() === '') { toast('Isi jumlah hasil hitung ulang (0 kalau tidak ketemu).', 'err'); $('revQty').focus(); return; }
-    var q = Number(raw);
-    if (!isFinite(q) || q < 0) { toast('Jumlah tidak valid.', 'err'); $('revQty').focus(); return; }
-    var rakInput = $('revRak').value.trim();
-    if (!revCur.rak && q !== 0 && !rakInput) {
-      toast('Isi nomor rak tempat barang ditemukan.', 'err'); $('revRak').focus(); return;
+  function revSaveLine(r) {
+    if (rev.locked) { toast('Revisi sudah dinyatakan selesai. Data terkunci.', 'err'); return; }
+    if (revBusy) return;
+    var kk = revKey(r.code, r.rak);
+    var d = revDraft[kk] || { qty: '', rak: '' };
+    if (String(d.qty).trim() === '') {
+      toast('Isi jumlah hasil hitung ulang (0 kalau tidak ketemu).', 'err');
+      revFocusKey = kk; renderRev(); return;
     }
+    var q = Number(d.qty);
+    if (!isFinite(q) || q < 0) { toast('Jumlah tidak valid.', 'err'); revFocusKey = kk; renderRev(); return; }
+    var rk = String(d.rak || '').trim();
+    if (!r.rak && q !== 0 && !rk) { toast('Isi nomor rak tempat barang ditemukan.', 'err'); return; }
+
     revBusy = true;
-    $('btnRevSave').disabled = true;
-    var cur = revCur;
-    call('revSave', { code: cur.code, listRak: cur.rak, rak: cur.rak ? cur.rak : rakInput, qty: q, petugas: petugas },
+    call('revSave', { code: r.code, listRak: r.rak, rak: r.rak ? r.rak : rk, qty: q, petugas: petugas },
       function (o) {
-        revBusy = false; $('btnRevSave').disabled = false;
+        revBusy = false;
         beep(true);
-        toast('✓ ' + (cur.name || cur.code) + ' → ' + fmt(q), '');
-        hideRevForm();
+        delete revDraft[kk]; delete revWas[kk];
+        revReplaceRow(kk, o);
+        var g = revGroups().filter(function (x) { return key(x.code) === key(r.code); })[0];
+        var full = g && g.done === g.total;
+        toast('✓ ' + (r.name || r.code) + ' · Rak ' + (o.rak || '-') + ' → ' + fmt(q) +
+              (full ? ' · barang selesai' : (g ? ' (' + g.done + ' / ' + g.total + ' rak)' : '')), '');
+        renderRev();
         loadRev();
       },
       function (e) {
-        revBusy = false; $('btnRevSave').disabled = false;
+        revBusy = false;
         beep(false);
         toast(e.message || 'Gagal menyimpan.', 'err');
+        loadRev();
       });
-  });
+  }
 
-  $('btnRevAddToggle').addEventListener('click', function () {
-    var box = $('revAddBox');
-    box.hidden = !box.hidden;
-    if (!box.hidden) $('revAddRak').focus();
-  });
+  function revCancelLine(r) {
+    var kk = revKey(r.code, r.rak);
+    var wasDone = revWas[kk] !== undefined;
+    var oldQty = revWas[kk];
+    delete revDraft[kk]; delete revWas[kk];
+    r.status = wasDone ? 'Selesai' : 'Belum'; r.by = ''; r.qty = wasDone ? oldQty : null;
+    renderRev();
+    call('revRelease', { code: r.code, rak: r.rak, petugas: petugas },
+      function () { loadRev(); }, function () { loadRev(); });
+  }
 
-  $('btnRevAddSave').addEventListener('click', function () {
-    if (!revCur || revBusy) return;
-    var rk = $('revAddRak').value.trim();
-    var q = Number($('revAddQty').value);
-    if (!rk) { toast('Isi nomor rak lain.', 'err'); $('revAddRak').focus(); return; }
-    if (!isFinite(q) || !(q > 0)) { toast('Jumlah rak lain harus lebih dari 0.', 'err'); $('revAddQty').focus(); return; }
+  function revAddSave(g) {
+    if (rev.locked) { toast('Revisi sudah dinyatakan selesai. Data terkunci.', 'err'); return; }
+    if (revBusy) return;
+    var k = key(g.code);
+    var d = revAddDraft[k] || { rak: '', qty: '' };
+    var rk = String(d.rak || '').trim();
+    var q = Number(d.qty);
+    if (!rk) { toast('Isi nomor rak lain.', 'err'); return; }
+    if (String(d.qty).trim() === '' || !isFinite(q) || !(q > 0)) { toast('Jumlah rak lain harus lebih dari 0.', 'err'); return; }
     revBusy = true;
-    $('btnRevAddSave').disabled = true;
-    call('revSave', { code: revCur.code, listRak: null, rak: rk, qty: q, petugas: petugas },
+    call('revSave', { code: g.code, listRak: null, rak: rk, qty: q, petugas: petugas },
       function () {
-        revBusy = false; $('btnRevAddSave').disabled = false;
+        revBusy = false;
         beep(true);
         toast('✓ Rak ' + rk + ' ditambahkan: ' + fmt(q), '');
-        $('revAddRak').value = ''; $('revAddQty').value = '';
-        $('revAddBox').hidden = true;
+        delete revAddOpen[k]; delete revAddDraft[k];
+        loadRev();
       },
       function (e) {
-        revBusy = false; $('btnRevAddSave').disabled = false;
+        revBusy = false;
         beep(false);
         toast(e.message || 'Gagal menambah rak.', 'err');
+        loadRev();
       });
-  });
+  }
 
-  // kode masuk dari scanner / kamera / ketik: cari di daftar revisi
+  // lepas semua rak yang sedang saya pegang (ganti petugas), lalu lanjut ke cb
+  function revDropAll(cb) {
+    var mine = rev.rows.filter(isMine);
+    var who = petugas;
+    revDraft = {}; revWas = {}; revAddOpen = {}; revAddDraft = {};
+    if (!mine.length || !who) { if (cb) cb(); return; }
+    var left = mine.length;
+    mine.forEach(function (r) {
+      call('revRelease', { code: r.code, rak: r.rak, petugas: who },
+        function () { left--; if (left === 0 && cb) cb(); },
+        function () { left--; if (left === 0 && cb) cb(); });
+    });
+    mine.forEach(function (r) { r.status = 'Belum'; r.by = ''; r.qty = null; });
+  }
+
+  // kode masuk dari scanner / kamera / ketik: cari barang di daftar revisi
   function revCodeEntered(c) {
     c = String(c || '').trim();
     if (!c) return;
     if (!petugas) { askPetugas(function () { revCodeEntered(c); }); return; }
-    var hits = rev.rows.filter(function (r) { return key(r.code) === key(c); });
-    if (!hits.length) {
+    var g = revGroups().filter(function (x) { return key(x.code) === key(c); })[0];
+    if (!g) {
       beep(false);
       $('revSearch').value = c;
       renderRev();
@@ -1127,10 +1316,11 @@
     $('revSearch').value = c;
     $('revFilter').value = 'semua';
     renderRev();
-    var open = hits.filter(function (r) { return r.status !== 'Selesai' && !isLockedByOther(r); });
-    if (hits.length === 1 && open.length === 1) { revOpenRow(open[0], false); return; }
+    if (!rev.locked && g.rows.length === 1 && g.rows[0].status === 'Belum') { revClaim(g.rows[0]); return; }
     beep(true);
-    toast(hits.length > 1 ? 'Barang ada di ' + hits.length + ' rak. Pilih rak yang sedang Anda hitung.' : 'Barang ditemukan.', 'new');
+    toast(g.rows.length > 1
+      ? 'Barang ada di ' + g.rows.length + ' rak. Tekan Hitung pada rak yang sedang Anda datangi.'
+      : 'Barang ditemukan.', 'new');
   }
 
   $('revSearch').addEventListener('input', renderRev);
@@ -1170,8 +1360,8 @@
     Object.keys(data).forEach(function (k) { delete data[k]; });
     render();
     updateInfo();
-    hideRevForm();
-    rev.rows = []; rev.putaran = 0;
+    revDraft = {}; revWas = {}; revAddOpen = {}; revAddDraft = {};
+    rev.rows = []; rev.putaran = 0; rev.sel = null; rev.selError = ''; rev.locked = false;
     renderRev();
     petugas = '';
     updateWho();
